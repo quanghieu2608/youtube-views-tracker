@@ -286,8 +286,8 @@
     .radar-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 6px;
-      max-height: 300px;
+      gap: 7px;
+      max-height: 420px;
       overflow-y: auto;
     }
     @media (min-width: 820px) {
@@ -296,17 +296,31 @@
     .radar-item {
       background: var(--surface-sub);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 9px;
+      border-radius: 7px;
+      padding: 7px;
       display: flex;
-      flex-direction: column;
-      gap: 4px;
+      gap: 9px;
+      align-items: stretch;
     }
-    .radar-v-title { color: var(--text-main); font-size: 0.75rem; font-weight: 500; text-decoration: none; line-height: 1.3; }
-    .radar-v-title:hover { color: var(--text-bright); }
-    .radar-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.67rem; color: var(--text-muted); }
-    .radar-ch-link { color: var(--text-sub); text-decoration: none; max-width: 55%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .radar-ch-link:hover { color: var(--text-bright); }
+    .radar-v-title {
+      color: var(--text-main);
+      font-size: 0.72rem;
+      font-weight: 500;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+    .radar-ch-name {
+      font-size: 0.62rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
 
     /* THANH SẮP XẾP & BỘ LỌC LUÔN GỌN TRÊN 1 DÒNG */
     .toolbar-row {
@@ -579,10 +593,10 @@
     body.privacy-mode .ch-avatar,
     body.privacy-mode .ch-avatar-fallback,
     body.privacy-mode .email-note-text,
-    body.privacy-mode .radar-ch-link { filter: blur(6px); user-select: none; pointer-events: none; }
-    body.privacy-mode .v-title,
-    body.privacy-mode .v-thumb-img,
+    body.privacy-mode .radar-ch-name { filter: blur(6px); user-select: none; pointer-events: none; }
+    body.privacy-mode .v-title-plain,
     body.privacy-mode .radar-v-title { filter: blur(6px); user-select: none; pointer-events: none; }
+    body.privacy-mode .v-thumb-img { filter: blur(8px); user-select: none; pointer-events: none; }
 
     /* CHẾ ĐỘ THU GỌN THẺ */
     .collapsed-metric { display: none; font-size: 0.75rem; font-weight: 700; margin-left: auto; padding-right: 4px; white-space: nowrap; }
@@ -713,71 +727,100 @@
     }
     .btn-del-subtle:hover { border-color: var(--danger); color: var(--danger); }
 
-    .v-list { max-height: 360px; overflow-y: auto; padding-right: 2px; }
+    .v-list { max-height: 430px; overflow-y: auto; padding-right: 2px; }
     .v-list::-webkit-scrollbar { width: 3px; }
     .v-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
-    .v-item-wrap { border-bottom: 1px solid #18191f; }
-    .v-item-wrap:last-child { border-bottom: none; }
-    .v-row { padding: 6px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .v-title { color: var(--text-main); font-size: 0.74rem; text-decoration: none; line-height: 1.32; flex: 1; cursor: pointer; }
-    .v-title:hover { color: var(--text-bright); }
-    .v-item-wrap.preview-open .v-title,
-    .radar-item.preview-open .radar-v-title { color: var(--text-bright); font-weight: 600; }
-    .v-stat-col { text-align: right; flex-shrink: 0; font-size: 0.72rem; }
-    .v-delta { font-weight: 700; color: var(--text-bright); }
-    .v-delta.zero { color: var(--text-zero); font-weight: 400; }
-    .v-sub-total { font-size: 0.61rem; color: var(--text-muted); margin-top: 1px; }
 
-    /* XEM TRƯỚC THUMBNAIL VIDEO (TẢI TRỰC TIẾP TỪ YOUTUBE CDN KHI BẤM) */
-    .v-thumb-preview {
-      display: none;
-      position: relative;
-      margin: 2px 0 8px;
-      border-radius: 7px;
-      overflow: hidden;
-      border: 1px solid var(--border-strong);
-      background: #000;
+    /* MỖI VIDEO CHIA ĐÔI KHUNG: TRÁI ~47% THUMBNAIL 16:9 (CHỐNG BẤM NHẦM), PHẢI ~53% TIÊU ĐỀ + SỐ LIỆU + 1 NÚT XEM */
+    .v-card-row {
+      display: flex;
+      gap: 9px;
+      padding: 7px 0;
+      border-bottom: 1px solid #18191f;
+      align-items: stretch;
     }
-    .v-item-wrap.preview-open .v-thumb-preview,
-    .radar-item.preview-open .v-thumb-preview { display: block; }
-    .v-thumb-link { display: block; position: relative; text-decoration: none; }
+    .v-card-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .v-thumb-col {
+      flex: 0 0 47%;
+      max-width: 205px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #000;
+      align-self: flex-start;
+    }
     .v-thumb-img {
       width: 100%;
       aspect-ratio: 16 / 9;
       object-fit: cover;
       display: block;
+      user-select: none;
+      pointer-events: none;
     }
-    .v-thumb-badge {
-      position: absolute;
-      right: 8px;
-      bottom: 8px;
-      background: rgba(9, 9, 11, 0.82);
-      color: var(--text-bright);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      padding: 3px 8px;
-      border-radius: 5px;
-      font-size: 0.66rem;
-      font-weight: 600;
-      backdrop-filter: blur(4px);
+    .v-info-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
     }
-    .v-thumb-link:hover .v-thumb-badge { background: #fff; color: #09090b; }
-    .v-thumb-close {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: rgba(9, 9, 11, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+    .v-title-plain {
       color: var(--text-main);
-      font-size: 0.68rem;
-      cursor: pointer;
+      font-size: 0.72rem;
+      line-height: 1.3;
+      font-weight: 500;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+    .v-rank {
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-right: 3px;
+    }
+    .v-footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 6px;
+      margin-top: auto;
+    }
+    .v-metrics { min-width: 0; }
+    .v-delta { font-size: 0.75rem; font-weight: 700; color: var(--text-bright); line-height: 1.15; }
+    .v-delta.zero { color: var(--text-zero); font-weight: 400; }
+    .v-sub-total {
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-watch-yt {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      background: var(--surface-sub);
+      border: 1px solid var(--border-strong);
+      color: var(--text-sub);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 0.62rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+      line-height: 1.4;
+      transition: all 0.14s ease;
     }
-    .v-thumb-close:hover { background: #fff; color: #09090b; }
+    .btn-watch-yt:hover {
+      background: var(--surface-active);
+      border-color: var(--text-sub);
+      color: var(--text-bright);
+    }
 
     .group-chip-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
     .group-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 5px; padding: 3px 8px; font-size: 0.7rem; color: var(--text-sub); display: inline-flex; align-items: center; gap: 6px; }
@@ -1607,27 +1650,40 @@
       if (countEl) countEl.textContent = activeVidIds.size;
       if (radarBtn) radarBtn.classList.toggle('has-hot', hasAnySpike);
 
+      const panel = document.getElementById('radarPanel');
+      if (!panel || !panel.classList.contains('active')) {
+        grid.innerHTML = '';
+        return;
+      }
+
       if (!items.length) {
         grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:14px; font-size:0.73rem; color:var(--text-muted);">Không có video tăng view ở mục này.</div>`;
         return;
       }
 
-      grid.innerHTML = items.slice(0, 20).map((it, i) => `
+      grid.innerHTML = items.slice(0, 20).map((it, i) => {
+        const safeVid = encodeURIComponent(it.id || '');
+        return `
         <div class="radar-item" data-vid="${escapeHTML(it.id)}">
-          <a class="radar-v-title" href="https://youtu.be/${encodeURIComponent(it.id)}" target="_blank" rel="noopener" onclick="return handleVideoTitleClick(event, '${escapeHTML(it.id)}')">
-            ${i + 1}. ${escapeHTML(it.title)}
-          </a>
-          <div class="v-thumb-preview"></div>
-          <div class="radar-meta">
-            <a class="radar-ch-link" href="https://www.youtube.com/channel/${encodeURIComponent(it.chId)}/videos" target="_blank" rel="noopener">
-              ${escapeHTML(it.chTitle)}
-            </a>
-            <span class="mono" style="font-weight:700; color:${it.color};">
-              +${it.metric.toLocaleString()} <span style="font-weight:400; color:var(--text-muted);">· tổng ${it.views.toLocaleString()}</span>
-            </span>
+          <div class="v-thumb-col">
+            <img class="v-thumb-img" src="https://i.ytimg.com/vi/${safeVid}/mqdefault.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+          </div>
+          <div class="v-info-col">
+            <div>
+              <div class="radar-v-title"><span class="v-rank">${i + 1}.</span>${escapeHTML(it.title)}</div>
+              <div class="radar-ch-name">${escapeHTML(it.chTitle)}</div>
+            </div>
+            <div class="v-footer-row">
+              <div class="v-metrics mono">
+                <div class="v-delta" style="color:${it.color};">+${it.metric.toLocaleString()}</div>
+                <div class="v-sub-total">tổng ${it.views.toLocaleString()}</div>
+              </div>
+              <a class="btn-watch-yt" href="https://youtu.be/${safeVid}" target="_blank" rel="noopener" title="Mở video trên YouTube">Xem ↗</a>
+            </div>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     /* --- BỘ LỌC NHANH & THU GỌN --- */
@@ -2052,7 +2108,7 @@
               <button class="btn-del-subtle btn-del-action">Xóa kênh</button>
             </div>
             <div class="v-list" id="v-list-${ch.id}">
-              ${renderVideos(ch, activeVTab)}
+              ${isDrawerOpen ? renderVideos(ch, activeVTab) : ''}
             </div>
           </div>
         `;
@@ -2083,55 +2139,25 @@
       if (vContainer) vContainer.innerHTML = renderVideos(db.channels[chId], tab);
     }
 
-    function handleVideoTitleClick(event, vid) {
-      const linkEl = event.currentTarget;
-      const wrap = linkEl ? linkEl.closest('.v-item-wrap, .radar-item') : null;
-      if (!wrap) return true;
-
-      // Lần bấm thứ 2 khi thumbnail đang mở => cho phép mở thẳng video trên YouTube
-      if (wrap.classList.contains('preview-open')) {
-        return true;
-      }
-
-      // Lần bấm thứ 1 => chặn mở YouTube, tải thumbnail trực tiếp từ CDN YouTube để xem trước
-      event.preventDefault();
-      event.stopPropagation();
-
-      const parentList = wrap.closest('.v-list, .radar-grid');
-      if (parentList) {
-        parentList.querySelectorAll('.preview-open').forEach(el => {
-          if (el !== wrap) el.classList.remove('preview-open');
-        });
-      }
-
-      const previewBox = wrap.querySelector('.v-thumb-preview');
-      if (previewBox && !previewBox.dataset.loaded) {
-        const safeVid = encodeURIComponent(vid);
-        const hdUrl = `https://i.ytimg.com/vi/${safeVid}/maxresdefault.jpg`;
-        const mqUrl = `https://i.ytimg.com/vi/${safeVid}/mqdefault.jpg`;
-        previewBox.innerHTML = `
-          <a class="v-thumb-link" href="https://youtu.be/${safeVid}" target="_blank" rel="noopener" title="Bấm vào ảnh để xem video trên YouTube">
-            <img class="v-thumb-img" src="${hdUrl}" alt="" referrerpolicy="no-referrer"
-                 onload="if(this.naturalWidth<=120 && !this.dataset.fb){this.dataset.fb='1';this.src='${mqUrl}';}"
-                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${mqUrl}';}">
-            <span class="v-thumb-badge">▶ Mở YouTube ↗</span>
-          </a>
-          <button class="v-thumb-close" onclick="closeVideoPreview(this, event)" title="Đóng xem trước">✕</button>
-        `;
-        previewBox.dataset.loaded = '1';
-      }
-
-      wrap.classList.add('preview-open');
-      return false;
-    }
-
-    function closeVideoPreview(btnEl, event) {
-      if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-      const wrap = btnEl ? btnEl.closest('.v-item-wrap, .radar-item') : null;
-      if (wrap) wrap.classList.remove('preview-open');
+    function renderVideoCardRow(vid, rank, title, deltaHtml, subLine) {
+      const safeVid = encodeURIComponent(vid || '');
+      return `
+        <div class="v-card-row" data-vid="${escapeHTML(vid)}">
+          <div class="v-thumb-col">
+            <img class="v-thumb-img" src="https://i.ytimg.com/vi/${safeVid}/mqdefault.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+          </div>
+          <div class="v-info-col">
+            <div class="v-title-plain"><span class="v-rank">${rank}.</span>${escapeHTML(title)}</div>
+            <div class="v-footer-row">
+              <div class="v-metrics mono">
+                ${deltaHtml}
+                <div class="v-sub-total">${subLine}</div>
+              </div>
+              <a class="btn-watch-yt" href="https://youtu.be/${safeVid}" target="_blank" rel="noopener" title="Mở video trên YouTube">Xem ↗</a>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function renderVideos(ch, tab = '24h') {
@@ -2140,18 +2166,11 @@
         if (!revList.length) {
           return '<div style="font-size:0.7rem; color:var(--text-muted); padding:10px 0; text-align:center;">Chưa có video cũ (>14 ngày) tăng đột biến.</div>';
         }
-        return revList.slice(0, 20).map((v, i) => `
-          <div class="v-item-wrap" data-vid="${escapeHTML(v.id)}">
-            <div class="v-row">
-              <a class="v-title" href="https://youtu.be/${encodeURIComponent(v.id)}" target="_blank" rel="noopener" onclick="return handleVideoTitleClick(event, '${escapeHTML(v.id)}')">${i + 1}. ${escapeHTML(v.title)}</a>
-              <div class="v-stat-col mono">
-                <div class="v-delta" style="color:var(--signal-hot);">+${(v.v_delta_24h || 0).toLocaleString()}</div>
-                <div class="v-sub-total">${(v.views || 0).toLocaleString()}</div>
-              </div>
-            </div>
-            <div class="v-thumb-preview"></div>
-          </div>
-        `).join('');
+        return revList.slice(0, 20).map((v, i) => {
+          const deltaHtml = `<div class="v-delta" style="color:var(--signal-hot);">+${(v.v_delta_24h || 0).toLocaleString()}</div>`;
+          const subLine = `${(v.views || 0).toLocaleString()} view`;
+          return renderVideoCardRow(v.id, i + 1, v.title, deltaHtml, subLine);
+        }).join('');
       }
 
       const videos = ch.videos;
@@ -2182,18 +2201,8 @@
           deltaVal = v.v_48h || 0;
         }
 
-        return `
-          <div class="v-item-wrap" data-vid="${escapeHTML(v.id)}">
-            <div class="v-row">
-              <a class="v-title" href="https://youtu.be/${encodeURIComponent(v.id)}" target="_blank" rel="noopener" onclick="return handleVideoTitleClick(event, '${escapeHTML(v.id)}')">${i + 1}. ${escapeHTML(v.title)}</a>
-              <div class="v-stat-col mono">
-                <div class="v-delta ${deltaVal > 0 ? '' : 'zero'}" style="${deltaColor}">${fmtPlus(deltaVal)}</div>
-                <div class="v-sub-total">${subLine}</div>
-              </div>
-            </div>
-            <div class="v-thumb-preview"></div>
-          </div>
-        `;
+        const deltaHtml = `<div class="v-delta ${deltaVal > 0 ? '' : 'zero'}" style="${deltaColor}">${fmtPlus(deltaVal)}</div>`;
+        return renderVideoCardRow(v.id, i + 1, v.title, deltaHtml, subLine);
       }).join('');
     }
 
