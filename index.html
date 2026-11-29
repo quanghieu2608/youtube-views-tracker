@@ -686,7 +686,7 @@
     @media (max-width: 560px) {
       .sum-val { font-size: 0.8rem; }
       .sum-cell + .sum-cell { padding-left: 6px; }
-      #timerLabel, #channelCountMeta { display: none; }
+      #timerLabel, #channelCountMeta, .rel-time-sub { display: none; }
     }
   </style>
 </head>
@@ -2123,7 +2123,7 @@
       const timeStr = dt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
       const diffMins = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 60000));
       const rel = diffMins === 0 ? 'vừa xong' : (diffMins < 60 ? `${diffMins}p trước` : `${Math.floor(diffMins / 60)}h trước`);
-      document.getElementById('lastUpdatedLabel').textContent = `${timeStr} (${rel})`;
+      document.getElementById('lastUpdatedLabel').innerHTML = `${timeStr}<span class="rel-time-sub"> (${rel})</span>`;
     }
 
     function startActiveSyncWindow(durationSec = 95) {
