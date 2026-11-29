@@ -435,6 +435,21 @@
     .card.card-quiet .ch-title { color: var(--text-sub); }
     .card.card-unavailable { border-style: dashed; opacity: 0.65; }
 
+    .card-top-media {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .avatar-slot {
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+    .card-top-info {
+      flex: 1;
+      min-width: 0;
+    }
     .card-head {
       display: flex;
       justify-content: space-between;
@@ -444,11 +459,11 @@
       user-select: none;
       line-height: 1.2;
     }
-    .ch-title-wrap { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
-    .rank-num { font-size: 0.7rem; color: var(--text-muted); font-weight: 500; flex-shrink: 0; }
+    .ch-title-wrap { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; }
+    .rank-num { font-size: 0.72rem; color: var(--text-muted); font-weight: 500; flex-shrink: 0; }
     .ch-avatar {
-      width: 20px;
-      height: 20px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       object-fit: cover;
       flex-shrink: 0;
@@ -456,18 +471,24 @@
       background: var(--surface-active);
     }
     .ch-avatar-fallback {
-      width: 20px;
-      height: 20px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       flex-shrink: 0;
       background: var(--surface-active);
       border: 1px solid var(--border-strong);
       color: var(--text-sub);
-      font-size: 0.62rem;
+      font-size: 0.85rem;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+    }
+    .card.is-collapsed .ch-avatar,
+    .card.is-collapsed .ch-avatar-fallback {
+      width: 26px;
+      height: 26px;
+      font-size: 0.7rem;
     }
     .ch-title {
       font-size: 0.84rem;
@@ -1777,39 +1798,46 @@
         const ytUrl = `https://www.youtube.com/channel/${encodeURIComponent(ch.id)}/videos`;
         const studioUrl = `https://studio.youtube.com/channel/${encodeURIComponent(ch.id)}/analytics`;
         const initialChar = escapeHTML(((ch.title || ch.id).trim().charAt(0) || '?').toUpperCase());
-        const avatarHtml = ch.thumbnail
-          ? `<img class="ch-avatar" src="${escapeHTML(ch.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';"><span class="ch-avatar-fallback" style="display:none;">${initialChar}</span>`
+        const hdThumb = ch.thumbnail ? ch.thumbnail.replace('=s88-', '=s176-') : '';
+        const avatarHtml = hdThumb
+          ? `<img class="ch-avatar" src="${escapeHTML(hdThumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';"><span class="ch-avatar-fallback" style="display:none;">${initialChar}</span>`
           : `<span class="ch-avatar-fallback">${initialChar}</span>`;
 
         card.innerHTML = `
-          <div class="card-head" onclick="toggleCollapse('${ch.id}', event)">
-            <div class="ch-title-wrap">
-              <span class="rank-num mono">${idx + 1}.</span>
+          <div class="card-top-media">
+            <div class="avatar-slot" onclick="toggleCollapse('${ch.id}', event)">
               ${avatarHtml}
-              <div class="ch-title" title="${safeChTitle}">
-                <span class="ch-title-text">${safeChTitle}</span>
+            </div>
+            <div class="card-top-info">
+              <div class="card-head" onclick="toggleCollapse('${ch.id}', event)">
+                <div class="ch-title-wrap">
+                  <span class="rank-num mono">${idx + 1}.</span>
+                  <div class="ch-title" title="${safeChTitle}">
+                    <span class="ch-title-text">${safeChTitle}</span>
+                  </div>
+                  <span class="collapsed-metric mono" style="color:${collapsedColor};">${collapsedText}</span>
+                </div>
+                <div class="head-links" onclick="event.stopPropagation();">
+                  <a class="link-subtle" href="${ytUrl}" target="_blank" rel="noopener" title="Mở kênh YouTube">YT ↗</a>
+                  <a class="link-subtle" href="${studioUrl}" target="_blank" rel="noopener" title="Mở YouTube Studio">Studio ↗</a>
+                  <button class="link-subtle" onclick="toggleDrawer('${ch.id}')">Video ▾</button>
+                </div>
               </div>
-              <span class="collapsed-metric mono" style="color:${collapsedColor};">${collapsedText}</span>
-            </div>
-            <div class="head-links" onclick="event.stopPropagation();">
-              <a class="link-subtle" href="${ytUrl}" target="_blank" rel="noopener" title="Mở kênh YouTube">YT ↗</a>
-              <a class="link-subtle" href="${studioUrl}" target="_blank" rel="noopener" title="Mở YouTube Studio">Studio ↗</a>
-              <button class="link-subtle" onclick="toggleDrawer('${ch.id}')">Video ▾</button>
-            </div>
-          </div>
 
-          <div class="card-meta-row" onclick="event.stopPropagation();">
-            <div class="meta-left">
-              ${alertBadgeHtml}
-              ${(!isDead && ch.tracked_hours !== undefined && ch.tracked_hours < 2) ? `<span title="Kênh mới thêm — view 60P được theo dõi từ thời điểm thêm kênh" style="color:var(--text-muted); border:1px solid var(--border); padding:0 4px; border-radius:3px; font-size:0.57rem;">Mới thêm</span>` : ''}
-              <button class="email-note-btn ${ownerEmail ? '' : 'empty'} btn-email-edit" title="Bấm để sửa Mail quản lý / ghi chú kênh">
-                ${ownerEmail ? `✉ <span class="email-note-text">${escapeHTML(ownerEmail)}</span>` : '+ Gán mail'}
-              </button>
-              <span>${(ch.subs || 0).toLocaleString()} sub · ${(ch.videos_count || 0).toLocaleString()} vid</span>
+              <div class="card-meta-row" onclick="event.stopPropagation();">
+                <div class="meta-left">
+                  ${alertBadgeHtml}
+                  ${(!isDead && ch.tracked_hours !== undefined && ch.tracked_hours < 2) ? `<span title="Kênh mới thêm — view 60P được theo dõi từ thời điểm thêm kênh" style="color:var(--text-muted); border:1px solid var(--border); padding:0 4px; border-radius:3px; font-size:0.57rem;">Mới thêm</span>` : ''}
+                  <button class="email-note-btn ${ownerEmail ? '' : 'empty'} btn-email-edit" title="Bấm để sửa Mail quản lý / ghi chú kênh">
+                    ${ownerEmail ? `✉ <span class="email-note-text">${escapeHTML(ownerEmail)}</span>` : '+ Gán mail'}
+                  </button>
+                  <span>${(ch.subs || 0).toLocaleString()} sub · ${(ch.videos_count || 0).toLocaleString()} vid</span>
+                </div>
+                <select class="group-select-minimal" onchange="setChannelGroup('${ch.id}', this.value)" title="Đổi nhóm kênh">
+                  ${groupOpts}
+                </select>
+              </div>
             </div>
-            <select class="group-select-minimal" onchange="setChannelGroup('${ch.id}', this.value)" title="Đổi nhóm kênh">
-              ${groupOpts}
-            </select>
           </div>
 
           <div class="card-body">
