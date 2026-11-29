@@ -1,387 +1,1093 @@
-import os
+from __future__ import annotations
+
+import gzip
 import json
+import os
+import sys
 import time
-from datetime import datetime, timezone
-from googleapiclient.discovery import build
+import urllib.error
+import urllib.parse
+import urllib.request
+from bisect import bisect_right
+from datetime import datetime, timedelta, timezone
 
-API_KEY = os.environ.get("YOUTUBE_API_KEY")
 CHANNELS_FILE = "channels.txt"
-DATA_FILE = "data.json"
+GROUPS_FILE = "groups.json"
+PUBLIC_DATA_FILE = "data.json"
+STATE_FILE = "state.json.gz"
+README_FILE = "README.md"
 
-youtube = build("youtube", "v3", developerKey=API_KEY)
+YT_API_BASE = "https://www.googleapis.com/youtube/v3"
+CATALOG_SCAN_INTERVAL_SEC = 3 * 3600      # Quét toàn bộ catalog mỗi 3 giờ cho kênh >100 video
+VIDEO_HISTORY_RETENTION_SEC = 50 * 3600   # Giữ 50 giờ lịch sử điểm (đủ phủ kín 48h + điểm neo)
+REVIVED_AGE_DAYS = 14                     # Video xuất bản > 14 ngày bỗng tăng mạnh => Video cũ nổ lại
+REVIVED_MIN_VIEWS_24H = 100               # Ngưỡng tối thiểu 24h để báo video cũ nổ lại
 
-def load_data():
-    if os.path.exists(DATA_FILE):
+
+class YouTubeClient:
+    """Client YouTube Data API v3 siêu nhẹ (không cần cài thư viện ngoài), hỗ trợ xoay vòng nhiều API Key."""
+
+    def __init__(self, raw_keys: str):
+        keys = []
+        for part in (raw_keys or "").replace("\n", ",").split(","):
+            k = part.strip()
+            if k and k not in keys:
+                keys.append(k)
+        self.keys = keys
+        self.key_idx = 0
+
+    @property
+    def has_keys(self) -> bool:
+        return len(self.keys) > 0
+
+    def get(self, endpoint: str, params: dict) -> dict:
+        if not self.keys:
+            raise RuntimeError("Missing YOUTUBE_API_KEY.")
+
+        last_err = None
+        tried_keys = 0
+
+        while tried_keys < len(self.keys):
+            current_key = self.keys[self.key_idx]
+            query = dict(params)
+            query["key"] = current_key
+            url = f"{YT_API_BASE}/{endpoint}?{urllib.parse.urlencode(query)}"
+
+            for attempt in range(3):
+                try:
+                    req = urllib.request.Request(url, headers={"Accept": "application/json"})
+                    with urllib.request.urlopen(req, timeout=20) as resp:
+                        return json.loads(resp.read().decode("utf-8"))
+                except urllib.error.HTTPError as e:
+                    body = ""
+                    try:
+                        body = e.read().decode("utf-8", errors="ignore")
+                    except Exception:
+                        pass
+                    last_err = RuntimeError(f"HTTP {e.code} on {endpoint}: {body[:300]}")
+
+                    # Nếu hết quota hoặc key lỗi => xoay sang API key tiếp theo (nếu có)
+                    if e.code in (403, 400, 401) and ("quota" in body.lower() or "keyinvalid" in body.lower()):
+                        print(f"[WARN] API Key #{self.key_idx + 1} hết quota/lỗi, chuyển key tiếp theo...")
+                        self.key_idx = (self.key_idx + 1) % len(self.keys)
+                        tried_keys += 1
+                        break
+
+                    # Lỗi 404 (ví dụ kênh 0 video chưa có playlist uploads) trả lại cho caller tự xử lý
+                    if e.code == 404:
+                        raise FileNotFoundError(f"404 Not Found on {endpoint}")
+
+                    if e.code >= 500 and attempt < 2:
+                        time.sleep(1.5 * (attempt + 1))
+                        continue
+                    raise last_err
+                except Exception as e:
+                    last_err = e
+                    if attempt < 2:
+                        time.sleep(1.5 * (attempt + 1))
+                        continue
+                    raise last_err
+            else:
+                break
+
+        raise last_err or RuntimeError("All YouTube API keys exhausted.")
+
+
+def parse_iso_ts(iso_str: str) -> float:
+    if not iso_str:
+        return 0.0
+    try:
+        s = iso_str.strip()
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except Exception:
+        return 0.0
+
+
+def load_state() -> dict:
+    """Đọc trạng thái lịch sử từ state.json.gz; nếu chưa có thì tự động di trú từ data.json cũ."""
+    if os.path.exists(STATE_FILE):
         try:
-            with open(DATA_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
+            with gzip.open(STATE_FILE, "rt", encoding="utf-8") as f:
+                state = json.load(f)
+                if isinstance(state, dict) and "channels" in state:
+                    return state
         except Exception as e:
-            print(f"Error loading {DATA_FILE}: {e}")
-    return {"updated_at": None, "channels": {}}
+            print(f"[WARN] Lỗi đọc {STATE_FILE}: {e}")
 
-def save_data(data):
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+    if os.path.exists(PUBLIC_DATA_FILE):
+        try:
+            with open(PUBLIC_DATA_FILE, "r", encoding="utf-8") as f:
+                legacy = json.load(f)
+            if isinstance(legacy, dict) and "channels" in legacy:
+                print("[MIGRATE] Đang chuyển đổi dữ liệu lịch sử từ data.json cũ sang state.json.gz...")
+                return migrate_legacy_db(legacy)
+        except Exception as e:
+            print(f"[WARN] Lỗi đọc {PUBLIC_DATA_FILE}: {e}")
 
-def get_channel_ids():
+    return {"updated_at": None, "prev_scan_ts": None, "channels": {}}
+
+
+def migrate_legacy_db(legacy: dict) -> dict:
+    """Chuyển đổi sạch toàn bộ lịch sử 66+ ngày từ data.json cũ sang cấu trúc state v2 gọn nhẹ."""
+    now_ts = parse_iso_ts(legacy.get("updated_at")) or datetime.now(timezone.utc).timestamp()
+    state = {
+        "version": 2,
+        "updated_at": legacy.get("updated_at"),
+        "prev_scan_ts": now_ts,
+        "channels": {},
+    }
+
+    all_last_ts = []
+    for cid, ch in legacy.get("channels", {}).items():
+        h_ch = ch.get("history_channel", [])
+        daily_views = {}
+        tracked_since = now_ts
+
+        if h_ch:
+            first_ts = parse_iso_ts(h_ch[0][0])
+            if first_ts > 0:
+                tracked_since = first_ts
+            last_ts = parse_iso_ts(h_ch[-1][0])
+            if last_ts > 0:
+                all_last_ts.append(last_ts)
+            for iso_s, v in h_ch:
+                day_key = (iso_s or "")[:10]
+                if len(day_key) == 10:
+                    daily_views[day_key] = int(v)
+
+        # Chuyển đổi video_histories và cắt gọn cửa sổ 50h quanh mốc cập nhật cuối của kênh
+        ch_last_ts = parse_iso_ts(h_ch[-1][0]) if h_ch else now_ts
+        v_hists_clean = {}
+        for vid, pts in ch.get("video_histories", {}).items():
+            cleaned = []
+            for item in pts:
+                if isinstance(item, (list, tuple)) and len(item) >= 2:
+                    ts_val = float(item[0])
+                    v_val = int(item[1])
+                    if cleaned and ts_val <= cleaned[-1][0]:
+                        cleaned[-1] = [ts_val, max(cleaned[-1][1], v_val)]
+                    else:
+                        cleaned.append([round(ts_val, 2), v_val])
+            if cleaned:
+                v_hists_clean[vid] = prune_points(cleaned, ch_last_ts, VIDEO_HISTORY_RETENTION_SEC)
+
+        # Di trú catalog_snapshots sang lịch sử catalog
+        cat_snaps = ch.get("catalog_snapshots", {})
+        h_cat = ch.get("history_full_catalog", [])
+        cat_last_ts = parse_iso_ts(h_cat[-1][0]) if h_cat else ch_last_ts
+
+        # Tính baseline 24h/48h từ h_catalog cũ nếu có (chỉ cho phần ngoài top 100)
+        cat_totals = []
+        for iso_s, tot_v in h_cat[-30:]:
+            t_s = parse_iso_ts(iso_s)
+            if t_s > 0:
+                cat_totals.append([round(t_s, 2), int(tot_v)])
+
+        state["channels"][cid] = {
+            "id": cid,
+            "title": ch.get("title", cid),
+            "subs": int(ch.get("subs", 0)),
+            "videos_count": int(ch.get("videos_count", 0)),
+            "total_channel_views": int(ch.get("total_channel_views", 0)),
+            "tracked_since": round(tracked_since, 2),
+            "last_active_ts": round(ch_last_ts, 2),
+            "status": "ok",
+            "status_note": "",
+            "daily_views": daily_views,
+            "video_histories": v_hists_clean,
+            "videos_meta": {
+                v["id"]: {
+                    "title": v.get("title", ""),
+                    "published_at": v.get("published_at", ""),
+                    "views": int(v.get("views", 0)),
+                }
+                for v in ch.get("videos", [])
+                if v.get("id")
+            },
+            "latest_100_ids": [v["id"] for v in ch.get("videos", []) if v.get("id")],
+            "catalog_history": [[round(cat_last_ts, 2), {k: int(val) for k, val in cat_snaps.items()}]]
+            if cat_snaps
+            else [],
+            "legacy_catalog_totals": cat_totals,
+            "last_catalog_scan_ts": round(cat_last_ts, 2) if cat_snaps else 0,
+            "revived_videos": ch.get("revived_videos", []),
+        }
+
+    if all_last_ts:
+        state["prev_scan_ts"] = max(all_last_ts)
+    return state
+
+
+def save_state(state: dict):
+    with gzip.open(STATE_FILE, "wt", encoding="utf-8", compresslevel=6) as f:
+        json.dump(state, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def save_public_data(public_db: dict):
+    with open(PUBLIC_DATA_FILE, "w", encoding="utf-8") as f:
+        json.dump(public_db, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def prune_points(pts: list, ref_ts: float, window_sec: float) -> list:
+    """Giữ các điểm trong khoảng [ref_ts - window_sec, ref_ts] cộng 1 điểm neo ngay trước cửa sổ."""
+    if len(pts) <= 2:
+        return pts
+    cutoff = ref_ts - window_sec
+    idx = 0
+    for i, (t, _) in enumerate(pts):
+        if t >= cutoff:
+            idx = max(0, i - 1)
+            return pts[idx:]
+    return pts[-2:]
+
+
+def interp_views(pts: list, target_ts: float, birth_ts: float = 0.0) -> float:
+    """
+    Nội suy tuyến tính từng đoạn trên đường cong lượt xem tích lũy.
+    - Nếu video xuất bản sau khi kênh đã được theo dõi (birth_ts > 0 và birth_ts < pts[0][0]),
+      neo gốc [birth_ts, 0] để bắt trọn view nổ ngay lần quét đầu tiên sau khi đăng.
+    - Nếu target_ts trước mốc theo dõi đầu tiên của kênh, trả về pts[0][1] (delta = 0, tuyệt đối không nổ ảo).
+    """
+    if not pts:
+        return 0.0
+
+    series = pts
+    if 0 < birth_ts < pts[0][0]:
+        series = [[birth_ts, 0]] + pts
+
+    if target_ts <= series[0][0]:
+        return float(series[0][1])
+    if target_ts >= series[-1][0]:
+        return float(series[-1][1])
+
+    # Tìm vị trí nhị phân trên danh sách đã sắp xếp thời gian
+    ts_list = [p[0] for p in series]
+    pos = bisect_right(ts_list, target_ts)
+    t0, v0 = series[pos - 1]
+    t1, v1 = series[pos]
+    if t1 <= t0:
+        return float(v1)
+    ratio = (target_ts - t0) / (t1 - t0)
+    # Kẹp không giảm để tránh nhiễu khi YouTube khấu trừ view ảo nhỏ
+    v1_eff = max(v0, v1)
+    return v0 + ratio * (v1_eff - v0)
+
+
+def parse_channel_entry(raw_line: str):
+    """Phân tách dòng trong channels.txt thành ('id', 'UC...') hoặc ('handle', '@...')."""
+    s = raw_line.strip()
+    if not s or s.startswith("#"):
+        return None
+
+    # URL dạng /channel/UC...
+    if "/channel/" in s:
+        ch_id = s.split("/channel/", 1)[1].split("/")[0].split("?")[0].strip()
+        if ch_id.startswith("UC") and len(ch_id) == 24:
+            return ("id", ch_id)
+
+    # URL có @handle (vd: https://www.youtube.com/@TenKenh/videos)
+    if "/@" in s:
+        handle = "@" + s.split("/@", 1)[1].split("/")[0].split("?")[0].strip()
+        if len(handle) > 1:
+            return ("handle", urllib.parse.unquote(handle))
+
+    if s.startswith("@") and len(s) > 1 and "/" not in s:
+        return ("handle", urllib.parse.unquote(s))
+
+    if s.startswith("UC") and len(s) == 24:
+        return ("id", s)
+
+    print(f"[WARN] Bỏ qua dòng kênh không hợp lệ: {raw_line}")
+    return None
+
+
+def load_and_resolve_channels(yt: YouTubeClient | None) -> list[str]:
+    """Đọc channels.txt, tự động phân giải @handle sang UC... (nếu có API) và đồng bộ lại groups.json."""
     if not os.path.exists(CHANNELS_FILE):
         return []
-    with open(CHANNELS_FILE, "r", encoding="utf-8") as f:
-        lines = [line.strip() for line in f if line.strip() and not line.startswith("#")]
-    clean_ids = []
-    for l in lines:
-        ch_id = l
-        if "/channel/" in l:
-            ch_id = l.split("/channel/")[1].split("/")[0].split("?")[0]
-            
-        # Lọc chặt ID chuẩn
-        if ch_id.startswith("UC") and len(ch_id) == 24:
-            clean_ids.append(ch_id)
-        else:
-            print(f"Bỏ qua ID không hợp lệ: {l}")
-            
-    return list(dict.fromkeys(clean_ids))
 
-def batch_get_channel_details(channel_ids):
+    with open(CHANNELS_FILE, "r", encoding="utf-8") as f:
+        raw_lines = [line.strip() for line in f if line.strip() and not line.startswith("#")]
+
+    resolved_ids = []
+    handle_to_id = {}
+    rewritten = False
+
+    for line in raw_lines:
+        parsed = parse_channel_entry(line)
+        if not parsed:
+            continue
+        kind, val = parsed
+        if kind == "id":
+            if val not in resolved_ids:
+                resolved_ids.append(val)
+            if line != val:
+                rewritten = True
+        elif kind == "handle":
+            if yt and yt.has_keys:
+                try:
+                    res = yt.get("channels", {"part": "id", "forHandle": val})
+                    items = res.get("items", [])
+                    if items:
+                        cid = items[0]["id"]
+                        print(f"[RESOLVE] {val} -> {cid}")
+                        handle_to_id[val] = cid
+                        handle_to_id[line] = cid
+                        rewritten = True
+                        if cid not in resolved_ids:
+                            resolved_ids.append(cid)
+                    else:
+                        print(f"[WARN] Không tìm thấy kênh cho handle: {val}")
+                except Exception as e:
+                    print(f"[WARN] Lỗi phân giải handle {val}: {e}")
+            else:
+                print(f"[INFO] Chưa có API key để phân giải handle {val}")
+
+    if rewritten and resolved_ids:
+        with open(CHANNELS_FILE, "w", encoding="utf-8") as f:
+            f.write("\n".join(resolved_ids) + "\n")
+
+    if handle_to_id and os.path.exists(GROUPS_FILE):
+        try:
+            with open(GROUPS_FILE, "r", encoding="utf-8") as f:
+                gdata = json.load(f)
+            cmap = gdata.get("channel_map", {})
+            changed_g = False
+            for h_key, cid in handle_to_id.items():
+                if h_key in cmap:
+                    cmap[cid] = cmap.pop(h_key)
+                    changed_g = True
+            if changed_g:
+                with open(GROUPS_FILE, "w", encoding="utf-8") as f:
+                    json.dump(gdata, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            print(f"[WARN] Không thể cập nhật handle trong groups.json: {e}")
+
+    return resolved_ids
+
+
+def batch_get_channel_details(yt: YouTubeClient, channel_ids: list[str]) -> dict:
     details = {}
     for i in range(0, len(channel_ids), 50):
-        chunk = channel_ids[i:i+50]
-        res = youtube.channels().list(
-            part="snippet,statistics,contentDetails",
-            id=",".join(chunk)
-        ).execute()
+        chunk = channel_ids[i : i + 50]
+        res = yt.get(
+            "channels",
+            {
+                "part": "snippet,statistics,contentDetails",
+                "id": ",".join(chunk),
+                "maxResults": 50,
+            },
+        )
         for item in res.get("items", []):
             ch_id = item["id"]
-            uploads_playlist = item["contentDetails"]["relatedPlaylists"]["uploads"]
+            uploads_pl = (
+                item.get("contentDetails", {})
+                .get("relatedPlaylists", {})
+                .get("uploads", "")
+            )
+            thumbs = item.get("snippet", {}).get("thumbnails", {})
+            thumb_url = (
+                thumbs.get("default", {}).get("url")
+                or thumbs.get("medium", {}).get("url")
+                or ""
+            )
             details[ch_id] = {
                 "id": ch_id,
                 "title": item["snippet"]["title"],
-                "subs": int(item["statistics"].get("subscriberCount", 0)),
-                "video_count": int(item["statistics"].get("videoCount", 0)),
-                "total_views": int(item["statistics"].get("viewCount", 0)),
-                "uploads_playlist": uploads_playlist
+                "custom_url": item["snippet"].get("customUrl", ""),
+                "thumbnail": thumb_url,
+                "subs": int(item.get("statistics", {}).get("subscriberCount", 0)),
+                "video_count": int(item.get("statistics", {}).get("videoCount", 0)),
+                "total_views": int(item.get("statistics", {}).get("viewCount", 0)),
+                "uploads_playlist": uploads_pl,
             }
     return details
 
-def get_latest_100_video_ids(uploads_playlist_id):
-    video_ids = []
-    next_page_token = None
-    for _ in range(2):  # 2 trang x 50 = 100 video mới nhất
-        res = youtube.playlistItems().list(
-            part="contentDetails",
-            playlistId=uploads_playlist_id,
-            maxResults=50,
-            pageToken=next_page_token
-        ).execute()
-        for item in res.get("items", []):
-            v_id = item.get("contentDetails", {}).get("videoId")
-            if v_id:
-                video_ids.append(v_id)
-        next_page_token = res.get("nextPageToken")
-        if not next_page_token:
-            break
-    return video_ids
 
-def fetch_all_channel_video_ids(uploads_playlist_id):
+def fetch_playlist_video_ids(
+    yt: YouTubeClient, playlist_id: str, max_pages: int, start_token: str | None = None
+) -> tuple[list[str], str | None]:
+    if not playlist_id:
+        return [], None
     video_ids = []
-    next_page_token = None
-    max_pages = 25  # Giới hạn lấy 1250 video để CHỐNG SẬP QUOTA API
-    pages_fetched = 0
-    
-    while pages_fetched < max_pages:
-        res = youtube.playlistItems().list(
-            part="contentDetails",
-            playlistId=uploads_playlist_id,
-            maxResults=50,
-            pageToken=next_page_token
-        ).execute()
+    next_token = start_token
+    for _ in range(max_pages):
+        params = {
+            "part": "contentDetails",
+            "playlistId": playlist_id,
+            "maxResults": 50,
+        }
+        if next_token:
+            params["pageToken"] = next_token
+        try:
+            res = yt.get("playlistItems", params)
+        except FileNotFoundError:
+            # Kênh mới tinh chưa đăng video nào => playlist uploads trả 404
+            return video_ids, None
         for item in res.get("items", []):
-            v_id = item.get("contentDetails", {}).get("videoId")
-            if v_id:
-                video_ids.append(v_id)
-        next_page_token = res.get("nextPageToken")
-        pages_fetched += 1
-        if not next_page_token:
+            vid = item.get("contentDetails", {}).get("videoId")
+            if vid:
+                video_ids.append(vid)
+        next_token = res.get("nextPageToken")
+        if not next_token:
             break
-    return video_ids
+    return video_ids, next_token
 
-def batch_get_video_stats(video_ids):
+
+def batch_get_video_stats(yt: YouTubeClient, video_ids: list[str]) -> dict:
     stats = {}
     for i in range(0, len(video_ids), 50):
-        chunk = video_ids[i:i+50]
-        res = youtube.videos().list(
-            part="snippet,statistics",
-            id=",".join(chunk)
-        ).execute()
+        chunk = video_ids[i : i + 50]
+        res = yt.get(
+            "videos",
+            {
+                "part": "snippet,statistics",
+                "id": ",".join(chunk),
+                "maxResults": 50,
+            },
+        )
         for item in res.get("items", []):
             vid = item["id"]
             stats[vid] = {
                 "id": vid,
                 "title": item["snippet"]["title"],
-                "views": int(item["statistics"].get("viewCount", 0)),
-                "published_at": item["snippet"]["publishedAt"]
+                "views": int(item.get("statistics", {}).get("viewCount", 0)),
+                "likes": int(item.get("statistics", {}).get("likeCount", 0)),
+                "published_at": item["snippet"].get("publishedAt", ""),
             }
     return stats
 
-def main():
-    if not API_KEY:
-        print("Missing YOUTUBE_API_KEY.")
-        return
 
-    channel_ids = get_channel_ids()
-    if not channel_ids:
-        print("No channels found.")
-        return
+def lookup_daily_delta(
+    daily_views: dict, curr_total: int, now_dt: datetime, target_days: int, min_ratio: float = 0.75
+):
+    """Tìm tổng view cách đây target_days ngày (cho phép sai số hợp lý nhưng gắn nhãn số ngày thực)."""
+    if not daily_views:
+        return None, None
 
-    db = load_data()
-    now_dt = datetime.now(timezone.utc)
-    now_iso = now_dt.isoformat()
+    best_val = None
+    best_days_diff = None
+    best_actual_days = None
+
+    for day_str, val in daily_views.items():
+        try:
+            d_dt = datetime.strptime(day_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        actual_days = (now_dt - d_dt).total_seconds() / 86400.0
+        if actual_days < target_days * min_ratio:
+            continue
+        diff = abs(actual_days - target_days)
+        if best_days_diff is None or diff < best_days_diff:
+            best_days_diff = diff
+            best_val = val
+            best_actual_days = round(actual_days)
+
+    max_diff = max(3.0, target_days * (1.0 - min_ratio + 0.05))
+    if best_val is not None and best_days_diff <= max_diff:
+        return max(0, curr_total - int(best_val)), best_actual_days
+    return None, None
+
+
+def compute_channel_public_metrics(
+    ch_state: dict, now_dt: datetime, now_ts: float, scan_gap_mins: float
+) -> dict:
+    """Tính toán toàn bộ chỉ số hiển thị từ ch_state (đảm bảo tính nhất quán toán học 100%)."""
+    cid = ch_state["id"]
+    status = ch_state.get("status", "ok")
+    tracked_since = float(ch_state.get("tracked_since", now_ts))
+
+    # Nếu kênh chết/ẩn trên YouTube => toàn bộ chỉ số tăng trưởng ngắn hạn = 0, không gây nhiễu Top
+    if status == "unavailable":
+        return {
+            "id": cid,
+            "title": ch_state.get("title", cid),
+            "custom_url": ch_state.get("custom_url", ""),
+            "thumbnail": ch_state.get("thumbnail", ""),
+            "status": "unavailable",
+            "status_note": ch_state.get(
+                "status_note", "Kênh không tồn tại, đã ẩn hoặc bị khóa trên YouTube"
+            ),
+            "last_active_at": datetime.fromtimestamp(
+                ch_state.get("last_active_ts", now_ts), tz=timezone.utc
+            ).isoformat(),
+            "subs": int(ch_state.get("subs", 0)),
+            "videos_count": int(ch_state.get("videos_count", 0)),
+            "total_channel_views": int(ch_state.get("total_channel_views", 0)),
+            "v_15m": 0,
+            "v_30m": 0,
+            "v_60m": 0,
+            "slices_15m": [0, 0, 0, 0],
+            "v_24h_recent": 0,
+            "v_48h_recent": 0,
+            "slices_48h": [0] * 48,
+            "v_24h": 0,
+            "v_48h": 0,
+            "v_7d": None,
+            "v_30d": None,
+            "v_90d": None,
+            "is_spike": False,
+            "spike_reason": "",
+            "velocity_ratio": 0.0,
+            "has_revived_anomaly": False,
+            "anomaly_diff_24h": 0,
+            "revived_videos": [],
+            "videos": [],
+            "sparkline": " " * 12,
+        }
+
+    latest_ids = ch_state.get("latest_100_ids", [])
+    v_meta = ch_state.get("videos_meta", {})
+    v_hists = ch_state.get("video_histories", {})
+
+    c1 = c2 = c3 = c4 = 0
+    v_24h_recent = 0
+    v_48h_recent = 0
+    slices_48h = [0] * 48
+    video_list = []
+    revived_candidates = {}
+
+    # 1. Tính toán Luồng 1 (Top 100 Video Mới) bằng nội suy tuyến tính liên tục
+    for vid in latest_ids:
+        meta = v_meta.get(vid)
+        if not meta:
+            continue
+        curr_v = int(meta.get("views", 0))
+        pub_at = meta.get("published_at", "")
+        pub_ts = parse_iso_ts(pub_at)
+        # Chỉ neo gốc 0 view lúc đăng nếu video thực sự đăng sau khi kênh bắt đầu được theo dõi
+        birth_ts = pub_ts if (pub_ts > 0 and pub_ts >= tracked_since - 1800) else 0.0
+
+        vh = v_hists.get(vid, [[now_ts, curr_v]])
+
+        # Làm tròn tại các mốc biên để tổng từng lát cắt khớp tuyệt đối 100% với tổng khung giờ (telescoping sum)
+        i_now = round(interp_views(vh, now_ts, birth_ts))
+        i_15 = round(interp_views(vh, now_ts - 15 * 60, birth_ts))
+        i_30 = round(interp_views(vh, now_ts - 30 * 60, birth_ts))
+        i_45 = round(interp_views(vh, now_ts - 45 * 60, birth_ts))
+        i_60 = round(interp_views(vh, now_ts - 60 * 60, birth_ts))
+        i_24h_old = round(interp_views(vh, now_ts - 24 * 3600, birth_ts))
+        i_48h_old = round(interp_views(vh, now_ts - 48 * 3600, birth_ts))
+
+        d_c4 = max(0, i_now - i_15)
+        d_c3 = max(0, i_15 - i_30)
+        d_c2 = max(0, i_30 - i_45)
+        d_c1 = max(0, i_45 - i_60)
+
+        c1 += d_c1
+        c2 += d_c2
+        c3 += d_c3
+        c4 += d_c4
+
+        vid_60m = d_c1 + d_c2 + d_c3 + d_c4
+        vid_24h = max(0, i_now - i_24h_old)
+        vid_48h = max(0, i_now - i_48h_old)
+
+        v_24h_recent += vid_24h
+        v_48h_recent += vid_48h
+
+        hourly_ints = [
+            round(interp_views(vh, now_ts - h * 3600, birth_ts)) for h in range(48, -1, -1)
+        ]
+        for idx_h in range(48):
+            slices_48h[idx_h] += max(0, hourly_ints[idx_h + 1] - hourly_ints[idx_h])
+
+        video_item = {
+            "id": vid,
+            "title": meta.get("title", ""),
+            "views": curr_v,
+            "v_15m": d_c4,
+            "v_60m": vid_60m,
+            "v_24h": vid_24h,
+            "v_48h": vid_48h,
+            "published_at": pub_at,
+        }
+        video_list.append(video_item)
+
+        # Kiểm tra nếu video trong rổ 100 nhưng đã đăng > 14 ngày bỗng nổ view trở lại
+        if pub_ts > 0 and (now_ts - pub_ts) >= REVIVED_AGE_DAYS * 86400 and vid_24h >= REVIVED_MIN_VIEWS_24H:
+            revived_candidates[vid] = {
+                "id": vid,
+                "title": meta.get("title", ""),
+                "views": curr_v,
+                "v_delta_24h": vid_24h,
+                "published_at": pub_at,
+            }
+
+    v_15m = c4
+    v_30m = c3 + c4
+    v_60m = c1 + c2 + c3 + c4
+
+    # 2. Tính toán Luồng 2 (Catalog Video Cũ ngoài Top 100)
+    older_v24h = 0
+    older_v48h = 0
+    cat_hist = ch_state.get("catalog_history", [])
+    latest_set = set(latest_ids)
+
+    if len(cat_hist) >= 2:
+        last_cat_ts, last_cat_map = cat_hist[-1]
+        # Xây chuỗi thời gian gọn cho các video ngoài Top 100 có thay đổi lượt xem
+        older_vids = [vid for vid in last_cat_map.keys() if vid not in latest_set]
+        for vid in older_vids:
+            pts = [[t_c, snap[vid]] for t_c, snap in cat_hist if vid in snap]
+            if len(pts) >= 2 and pts[-1][1] > pts[0][1]:
+                vc_now = pts[-1][1]
+                vc_24 = interp_views(pts, last_cat_ts - 24 * 3600)
+                vc_48 = interp_views(pts, last_cat_ts - 48 * 3600)
+                d24 = max(0, round(vc_now - vc_24))
+                d48 = max(0, round(vc_now - vc_48))
+                older_v24h += d24
+                older_v48h += d48
+                if d24 >= REVIVED_MIN_VIEWS_24H:
+                    old_meta = ch_state.get("older_videos_meta", {}).get(vid, {})
+                    revived_candidates[vid] = {
+                        "id": vid,
+                        "title": old_meta.get("title", f"Video ({vid})"),
+                        "views": vc_now,
+                        "v_delta_24h": d24,
+                        "published_at": old_meta.get("published_at", ""),
+                    }
+    elif ch_state.get("legacy_catalog_totals"):
+        # Hỗ trợ mượt dữ liệu vừa di trú từ bản cũ trước lần quét API kế tiếp
+        leg = ch_state["legacy_catalog_totals"]
+        if len(leg) >= 2:
+            leg_last_ts, leg_last_v = leg[-1]
+            tot_24 = max(0, round(leg_last_v - interp_views(leg, leg_last_ts - 24 * 3600)))
+            tot_48 = max(0, round(leg_last_v - interp_views(leg, leg_last_ts - 48 * 3600)))
+            older_v24h = max(0, tot_24 - v_24h_recent)
+            older_v48h = max(0, tot_48 - v_48h_recent)
+        for rv in ch_state.get("revived_videos", []):
+            if rv.get("id") and rv["id"] not in revived_candidates:
+                revived_candidates[rv["id"]] = rv
+
+    v_24h_total = v_24h_recent + older_v24h
+    v_48h_total = max(v_24h_total, v_48h_recent + older_v48h)
+
+    revived_list = sorted(
+        revived_candidates.values(), key=lambda x: x.get("v_delta_24h", 0), reverse=True
+    )[:20]
+
+    anomaly_diff_24h = older_v24h
+    has_revived_anomaly = (older_v24h >= 300) or (len(revived_list) > 0)
+
+    # 3. Tính toán Luồng 3 (Dài hạn 7N / 30N / 90N theo lịch sử ngày chuẩn)
+    # Kết hợp max(Channel API, tổng video đã biết) để giảm độ trễ cập nhật của Channel API
+    cat_sum = 0
+    if cat_hist:
+        cat_sum = sum(cat_hist[-1][1].values())
+    else:
+        cat_sum = sum(int(v_meta[v]["views"]) for v in latest_ids if v in v_meta)
+
+    api_total = int(ch_state.get("total_channel_views", 0))
+    effective_total = max(api_total, cat_sum)
+
+    daily_views = ch_state.get("daily_views", {})
+    v_7d, d7_days = lookup_daily_delta(daily_views, effective_total, now_dt, 7, min_ratio=0.75)
+    v_30d, d30_days = lookup_daily_delta(daily_views, effective_total, now_dt, 30, min_ratio=0.75)
+    v_90d, d90_days = lookup_daily_delta(daily_views, effective_total, now_dt, 90, min_ratio=0.65)
+
+    # Kẹp đơn điệu để tránh trường hợp Channel API cập nhật chậm hơn tổng view thực tế của các video
+    if v_7d is not None:
+        v_7d = max(v_7d, v_48h_total)
+    if v_30d is not None and v_7d is not None:
+        v_30d = max(v_30d, v_7d)
+    if v_90d is not None and v_30d is not None:
+        v_90d = max(v_90d, v_30d)
+
+    # 4. Hệ thống phát hiện Kênh Nổ View (Spike & Velocity Engine)
+    avg_hourly_24h = v_24h_total / 24.0 if v_24h_total > 0 else 0.0
+    velocity_ratio = round(v_60m / avg_hourly_24h, 1) if avg_hourly_24h >= 5 else 0.0
+
+    avg_15m_in_hour = v_60m / 4.0 if v_60m > 0 else 0.0
+    spike_15m = (
+        scan_gap_mins <= 45
+        and v_15m >= 50
+        and v_15m >= max(avg_15m_in_hour * 1.8, (avg_hourly_24h / 4.0) * 2.2)
+    )
+    spike_60m = v_60m >= 100 and avg_hourly_24h > 0 and v_60m >= avg_hourly_24h * 2.0
+    avg_daily_7d = (v_7d / 7.0) if (v_7d and v_7d > 0) else 0.0
+    spike_24h = v_24h_total >= 500 and avg_daily_7d > 0 and v_24h_total >= avg_daily_7d * 1.8
+
+    is_spike = bool(spike_15m or spike_60m or spike_24h)
+    spike_reason = ""
+    if spike_15m:
+        spike_reason = f"Tăng tốc 15P (+{v_15m:,})"
+    elif spike_60m:
+        spike_reason = f"Tốc độ 60P gấp {velocity_ratio}x trung bình 24H"
+    elif spike_24h:
+        ratio_7d = round(v_24h_total / avg_daily_7d, 1)
+        spike_reason = f"View 24H gấp {ratio_7d}x trung bình tuần"
+
+    # Sparkline 12 giờ gần nhất cho README.md
+    chars = [" ", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
+    pts_12 = slices_48h[-12:] if len(slices_48h) >= 12 else slices_48h
+    max_d = max(pts_12) if pts_12 and max(pts_12) > 0 else 1
+    sparkline = "".join(chars[min(7, int((d / max_d) * 7))] for d in pts_12)
+
+    return {
+        "id": cid,
+        "title": ch_state.get("title", cid),
+        "custom_url": ch_state.get("custom_url", ""),
+        "thumbnail": ch_state.get("thumbnail", ""),
+        "status": status,
+        "status_note": ch_state.get("status_note", ""),
+        "subs": int(ch_state.get("subs", 0)),
+        "videos_count": int(ch_state.get("videos_count", 0)),
+        "total_channel_views": effective_total,
+        "v_15m": v_15m,
+        "v_30m": v_30m,
+        "v_60m": v_60m,
+        "slices_15m": [c1, c2, c3, c4],
+        "v_24h_recent": v_24h_recent,
+        "v_48h_recent": v_48h_recent,
+        "slices_48h": slices_48h,
+        "v_24h": v_24h_total,
+        "v_48h": v_48h_total,
+        "v_7d": v_7d,
+        "v_30d": v_30d,
+        "v_90d": v_90d,
+        "d7_days": d7_days,
+        "d30_days": d30_days,
+        "d90_days": d90_days,
+        "is_spike": is_spike,
+        "spike_reason": spike_reason,
+        "velocity_ratio": velocity_ratio,
+        "has_revived_anomaly": has_revived_anomaly,
+        "anomaly_diff_24h": anomaly_diff_24h,
+        "revived_videos": revived_list,
+        "videos": video_list,
+        "sparkline": sparkline,
+    }
+
+
+def build_public_payload(state: dict, now_dt: datetime, scan_gap_mins: float) -> dict:
+    now_ts = now_dt.timestamp()
+    public_channels = {}
+    hot_videos = []
+
+    for cid, ch_state in state.get("channels", {}).items():
+        pub_ch = compute_channel_public_metrics(ch_state, now_dt, now_ts, scan_gap_mins)
+        public_channels[cid] = pub_ch
+
+        if pub_ch["status"] == "ok":
+            for v in pub_ch["videos"]:
+                if v["v_60m"] > 0 or v["v_24h"] >= 50:
+                    hot_videos.append(
+                        {
+                            "id": v["id"],
+                            "title": v["title"],
+                            "views": v["views"],
+                            "v_15m": v["v_15m"],
+                            "v_60m": v["v_60m"],
+                            "v_24h": v["v_24h"],
+                            "v_48h": v["v_48h"],
+                            "published_at": v["published_at"],
+                            "channel_id": cid,
+                            "channel_title": pub_ch["title"],
+                            "is_revived": False,
+                        }
+                    )
+            hot_ids = {hv["id"] for hv in hot_videos}
+            for rv in pub_ch["revived_videos"]:
+                if rv["id"] not in hot_ids:
+                    hot_videos.append(
+                        {
+                            "id": rv["id"],
+                            "title": rv["title"],
+                            "views": rv["views"],
+                            "v_15m": 0,
+                            "v_60m": 0,
+                            "v_24h": rv["v_delta_24h"],
+                            "v_48h": rv["v_delta_24h"],
+                            "published_at": rv.get("published_at", ""),
+                            "channel_id": cid,
+                            "channel_title": pub_ch["title"],
+                            "is_revived": True,
+                        }
+                    )
+
+    hot_videos.sort(key=lambda x: (x["v_60m"], x["v_24h"], x["views"]), reverse=True)
+
+    return {
+        "updated_at": state.get("updated_at") or now_dt.isoformat(),
+        "scan_gap_minutes": round(scan_gap_mins, 1),
+        "channels": public_channels,
+        "hot_videos": hot_videos[:40],
+    }
+
+
+def update_readme(public_db: dict):
+    """Cập nhật bảng tổng quan trực tiếp trên trang chủ GitHub repository."""
+    updated_str = public_db.get("updated_at", "")[:19].replace("T", " ") + " UTC"
+    ch_list = list(public_db.get("channels", {}).values())
+    ch_list.sort(key=lambda c: (c.get("status") == "ok", c.get("v_24h", 0), c.get("v_60m", 0)), reverse=True)
+
+    lines = [
+        "# 📊 YouTube Public Views Radar (Multi-Channel Tracker)",
+        f"*Cập nhật tự động: `{updated_str}`*",
+        "",
+        "| Top | Kênh | Trạng thái | View 60P | View 24H | View 48H | Xu hướng 12H | 7 Ngày | Tổng View | Subs |",
+        "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+
+    for idx, ch in enumerate(ch_list, 1):
+        title = ch.get("title", ch["id"]).replace("|", "-")
+        cid = ch["id"]
+        link_title = f"[**{title}**](https://www.youtube.com/channel/{cid})"
+        if ch.get("status") == "unavailable":
+            status_badge = "⚠️ Mất tín hiệu"
+        elif ch.get("is_spike"):
+            status_badge = "🔥 Nổ view"
+        elif ch.get("has_revived_anomaly"):
+            status_badge = "⚡ Video cũ nổ"
+        else:
+            status_badge = "✅ Hoạt động"
+
+        v60 = f"+{ch.get('v_60m', 0):,}" if ch.get("v_60m", 0) > 0 else "0"
+        v24 = f"**+{ch.get('v_24h', 0):,}**" if ch.get("v_24h", 0) > 0 else "0"
+        v48 = f"+{ch.get('v_48h', 0):,}" if ch.get("v_48h", 0) > 0 else "0"
+        v7d = f"+{ch['v_7d']:,}" if ch.get("v_7d") is not None else "-"
+        tot = f"{ch.get('total_channel_views', 0):,}"
+        subs = f"{ch.get('subs', 0):,}"
+        spark = ch.get("sparkline", " " * 12)
+
+        lines.append(
+            f"| #{idx} | {link_title} | {status_badge} | `{v60}` | {v24} | `{v48}` | `{spark}` | {v7d} | {tot} | {subs} |"
+        )
+
+    with open(README_FILE, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def run_offline_recalc():
+    """Chế độ di trú & tính lại toàn bộ số liệu sạch ngay lập tức từ dữ liệu sẵn có mà không cần gọi API."""
+    state = load_state()
+    channel_ids = load_and_resolve_channels(None)
+
+    if channel_ids:
+        # Dọn kênh đã xóa khỏi channels.txt
+        valid_set = set(channel_ids)
+        for dead_k in [k for k in state["channels"] if k not in valid_set]:
+            del state["channels"][dead_k]
+
+    ref_iso = state.get("updated_at")
+    now_dt = datetime.fromtimestamp(parse_iso_ts(ref_iso), tz=timezone.utc) if ref_iso else datetime.now(timezone.utc)
     now_ts = now_dt.timestamp()
 
-    # Chu kỳ Full Scan lúc 00:00 UTC (07:00 AM VN)
-    today_str_utc = now_dt.strftime("%Y-%m-%d")
-    last_full_scan_date = db.get("last_full_scan_date", "")
-    need_full_scan = (last_full_scan_date != today_str_utc)
+    # Phát hiện các kênh đã ngưng phản hồi từ lâu trong lịch sử cũ (vd: chết từ tháng 10)
+    for cid, ch_state in state["channels"].items():
+        last_active = float(ch_state.get("last_active_ts", now_ts))
+        if (now_ts - last_active) > 3 * 86400:
+            ch_state["status"] = "unavailable"
+            last_date = datetime.fromtimestamp(last_active, tz=timezone.utc).strftime("%d/%m/%Y")
+            ch_state["status_note"] = f"Không còn phản hồi từ YouTube từ ngày {last_date} (kênh đã ẩn/tắt hoặc bị khóa)"
 
-    print(f"[{now_iso}] Quét định kỳ. Cần Full Scan ngày {today_str_utc}: {need_full_scan}")
-    channel_meta = batch_get_channel_details(channel_ids)
+    # Ước tính khoảng cách giữa 2 lần quét gần nhất
+    gaps = []
+    for ch_state in state["channels"].values():
+        if ch_state.get("status") == "ok":
+            for vh in ch_state.get("video_histories", {}).values():
+                if len(vh) >= 2:
+                    gaps.append((vh[-1][0] - vh[-2][0]) / 60.0)
+                    break
+    scan_gap_mins = min(gaps) if gaps else 15.0
+
+    save_state(state)
+    public_db = build_public_payload(state, now_dt, scan_gap_mins)
+    save_public_data(public_db)
+    update_readme(public_db)
+    print(f"[OK] Đã di trú state.json.gz và tính lại data.json sạch ({len(public_db['channels'])} kênh).")
+
+
+def main():
+    if "--recalc-offline" in sys.argv:
+        run_offline_recalc()
+        return
+
+    yt = YouTubeClient(os.environ.get("YOUTUBE_API_KEY", ""))
+    if not yt.has_keys:
+        print("Missing YOUTUBE_API_KEY.")
+        sys.exit(1)
+
+    channel_ids = load_and_resolve_channels(yt)
+    if not channel_ids:
+        print("No channels found in channels.txt.")
+        return
+
+    state = load_state()
+    now_dt = datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat()
+    now_ts = round(now_dt.timestamp(), 2)
+    today_utc = now_dt.strftime("%Y-%m-%d")
+
+    prev_scan_ts = float(state.get("prev_scan_ts") or (now_ts - 900))
+    scan_gap_mins = max(1.0, (now_ts - prev_scan_ts) / 60.0)
+
+    # 1. Xóa sạch các kênh đã gỡ khỏi channels.txt (chống Zombie Channel)
+    active_id_set = set(channel_ids)
+    removed_ids = [cid for cid in list(state["channels"].keys()) if cid not in active_id_set]
+    for cid in removed_ids:
+        print(f"[CLEAN] Xóa kênh đã gỡ khỏi danh sách: {cid}")
+        del state["channels"][cid]
+
+    # 2. Lấy metadata toàn bộ kênh trong 1 batch
+    print(f"[{now_iso}] Đang quét {len(channel_ids)} kênh (khoảng cách lần trước: {scan_gap_mins:.1f} phút)...")
+    channel_meta = batch_get_channel_details(yt, channel_ids)
 
     for ch_id in channel_ids:
         if ch_id not in channel_meta:
+            print(f"[WARN] Kênh {ch_id} không phản hồi từ YouTube API (ẩn/khóa/xóa).")
+            ch_state = state["channels"].setdefault(
+                ch_id,
+                {
+                    "id": ch_id,
+                    "title": f"Kênh không khả dụng ({ch_id[:10]}...)",
+                    "subs": 0,
+                    "videos_count": 0,
+                    "total_channel_views": 0,
+                    "tracked_since": now_ts,
+                    "last_active_ts": now_ts,
+                    "daily_views": {},
+                    "video_histories": {},
+                    "videos_meta": {},
+                    "latest_100_ids": [],
+                    "catalog_history": [],
+                    "last_catalog_scan_ts": 0,
+                },
+            )
+            ch_state["status"] = "unavailable"
+            last_ts = float(ch_state.get("last_active_ts", now_ts))
+            last_str = datetime.fromtimestamp(last_ts, tz=timezone.utc).strftime("%d/%m/%Y")
+            ch_state["status_note"] = (
+                f"Kênh không tồn tại, đã ẩn hoặc bị khóa trên YouTube (lần cuối hoạt động: {last_str})"
+            )
             continue
+
         meta = channel_meta[ch_id]
+        try:
+            ch_state = state["channels"].setdefault(
+                ch_id,
+                {
+                    "id": ch_id,
+                    "title": meta["title"],
+                    "subs": meta["subs"],
+                    "videos_count": meta["video_count"],
+                    "total_channel_views": meta["total_views"],
+                    "tracked_since": now_ts,
+                    "last_active_ts": now_ts,
+                    "status": "ok",
+                    "status_note": "",
+                    "daily_views": {},
+                    "video_histories": {},
+                    "videos_meta": {},
+                    "older_videos_meta": {},
+                    "latest_100_ids": [],
+                    "catalog_history": [],
+                    "last_catalog_scan_ts": 0,
+                },
+            )
 
-        if ch_id not in db["channels"]:
-            db["channels"][ch_id] = {
-                "id": ch_id,
-                "title": meta["title"],
-                "subs": meta["subs"],
-                "videos_count": meta["video_count"],
-                "total_channel_views": meta["total_views"],
-                "history_channel": [],      
-                "history_full_catalog": [], 
-                "video_histories": {},
-                "catalog_snapshots": {},    
-                "revived_videos": [],       
-                "videos": [],
-                "slices_15m": [0, 0, 0, 0],
-                "slices_48h": [0] * 48
-            }
+            ch_state["title"] = meta["title"]
+            ch_state["custom_url"] = meta.get("custom_url", "")
+            ch_state["thumbnail"] = meta.get("thumbnail", "")
+            ch_state["subs"] = meta["subs"]
+            ch_state["videos_count"] = meta["video_count"]
+            ch_state["total_channel_views"] = meta["total_views"]
+            ch_state["last_active_ts"] = now_ts
+            ch_state["status"] = "ok"
+            ch_state["status_note"] = ""
 
-        ch_data = db["channels"][ch_id]
-        ch_data["title"] = meta["title"]
-        ch_data["subs"] = meta["subs"]
-        ch_data["videos_count"] = meta["video_count"]
-        ch_data["total_channel_views"] = meta["total_views"]
-        uploads_pl = meta["uploads_playlist"]
+            uploads_pl = meta["uploads_playlist"]
 
-        # ====================================================================
-        # LUỒNG 1: QUÉT 100 VIDEO MỚI NHẤT (SỬA LỖI SLIDING WINDOW DROP)
-        # ====================================================================
-        latest_100_ids = get_latest_100_video_ids(uploads_pl)
-        recent_stats = batch_get_video_stats(latest_100_ids)
+            # LUỒNG 1: Quét tối đa 100 video mới nhất (tiết kiệm quota cho kênh ít video)
+            latest_100_ids, token_after_100 = fetch_playlist_video_ids(yt, uploads_pl, max_pages=2)
+            recent_stats = batch_get_video_stats(yt, latest_100_ids) if latest_100_ids else {}
 
-        v_hists = ch_data.setdefault("video_histories", {})
-        
-        # DỌN DẸP JSON: Xóa lịch sử video đã rớt khỏi Top 100 để giảm dung lượng file
-        current_100_set = set(latest_100_ids)
-        keys_to_remove = [k for k in v_hists.keys() if k not in current_100_set]
-        for k in keys_to_remove:
-            del v_hists[k]
+            ch_state["latest_100_ids"] = [vid for vid in latest_100_ids if vid in recent_stats]
+            v_hists = ch_state.setdefault("video_histories", {})
+            v_meta = {}
 
-        video_list = []
-        c1 = c2 = c3 = c4 = 0
-        v_24h_recent = 0
-        v_48h_recent = 0
-        slices_48h = [0] * 48
+            # Xóa lịch sử chi tiết của video đã rớt khỏi Top 100
+            keep_set = set(ch_state["latest_100_ids"])
+            for old_k in [k for k in list(v_hists.keys()) if k not in keep_set]:
+                del v_hists[old_k]
 
-        # Tính tăng trưởng dựa trên TỪNG VIDEO để tránh bị âm (về 0) khi có video rớt rổ
-        for vid, v in recent_stats.items():
-            curr_v = v["views"]
-            vh = v_hists.setdefault(vid, [])
-            vh.append([now_ts, curr_v])
-            
-            # Giữ tối đa 200 mốc cho mỗi video (đủ 48 giờ để vẽ cột)
-            if len(vh) > 200:
-                vh = vh[-200:]
-                v_hists[vid] = vh
+            for vid in ch_state["latest_100_ids"]:
+                st = recent_stats[vid]
+                v_meta[vid] = {
+                    "title": st["title"],
+                    "published_at": st["published_at"],
+                    "views": st["views"],
+                }
+                vh = v_hists.setdefault(vid, [])
+                vh.append([now_ts, st["views"]])
+                v_hists[vid] = prune_points(vh, now_ts, VIDEO_HISTORY_RETENTION_SEC)
 
-            def get_single_vid_old(minutes_ago):
-                target = now_ts - (minutes_ago * 60)
-                closest_val = None
-                m_diff = float("inf")
-                target_ts = None
-                for s_ts, s_v in vh:
-                    diff = abs(s_ts - target)
-                    if diff < m_diff:
-                        m_diff = diff
-                        closest_val = s_v
-                        target_ts = s_ts
-                
-                # Bắt buộc mốc tìm được phải cách hiện tại một khoảng tương đối
-                if target_ts and (now_ts - target_ts) >= (minutes_ago * 0.4 * 60):
-                    return closest_val
-                # Nếu video còn quá mới chưa đủ lịch sử, lấy mốc cũ nhất có thể
-                if len(vh) > 1:
-                    return vh[0][1]
-                return curr_v # Nếu hoàn toàn mới, delta sẽ = 0
+            ch_state["videos_meta"] = v_meta
 
-            v_15 = get_single_vid_old(15)
-            v_30 = get_single_vid_old(30)
-            v_45 = get_single_vid_old(45)
-            v_60 = get_single_vid_old(60)
-            v_24h_old = get_single_vid_old(24 * 60)
-            v_48h_old = get_single_vid_old(48 * 60)
+            # LUỒNG 2: Quét Catalog các video cũ ngoài Top 100 định kỳ mỗi 3 giờ (không quét trùng 100 video đầu)
+            last_cat_ts = float(ch_state.get("last_catalog_scan_ts", 0))
+            need_cat_scan = (now_ts - last_cat_ts) >= CATALOG_SCAN_INTERVAL_SEC or not ch_state.get("catalog_history")
 
-            if v_15 is not None: c4 += max(0, curr_v - v_15)
-            if v_30 is not None and v_15 is not None: c3 += max(0, v_15 - v_30)
-            if v_45 is not None and v_30 is not None: c2 += max(0, v_30 - v_45)
-            if v_60 is not None and v_45 is not None: c1 += max(0, v_45 - v_60)
-            
-            if v_24h_old is not None: v_24h_recent += max(0, curr_v - v_24h_old)
-            if v_48h_old is not None: v_48h_recent += max(0, curr_v - v_48h_old)
+            if token_after_100 is None:
+                # Kênh <= 100 video: Pool 100 chính là toàn bộ kênh, không tốn thêm bất kỳ API call nào!
+                ch_state["catalog_history"] = []
+                ch_state["older_videos_meta"] = {}
+                ch_state["legacy_catalog_totals"] = []
+                ch_state["last_catalog_scan_ts"] = now_ts
+            elif need_cat_scan:
+                print(f"  -> Quét mở rộng Catalog (>100 video) cho kênh: {meta['title']}")
+                older_ids, _ = fetch_playlist_video_ids(
+                    yt, uploads_pl, max_pages=24, start_token=token_after_100
+                )
+                older_stats = batch_get_video_stats(yt, older_ids) if older_ids else {}
 
-            for h in range(48, 0, -1):
-                v_start = get_single_vid_old(h * 60)
-                v_end = get_single_vid_old((h - 1) * 60)
-                if v_start is not None and v_end is not None:
-                    slices_48h[48 - h] += max(0, v_end - v_start)
+                snap_map = {vid: st["views"] for vid, st in recent_stats.items()}
+                older_meta_map = ch_state.setdefault("older_videos_meta", {})
+                for vid, st in older_stats.items():
+                    snap_map[vid] = st["views"]
+                    older_meta_map[vid] = {
+                        "title": st["title"],
+                        "published_at": st["published_at"],
+                    }
 
-            video_list.append({
-                "id": vid,
-                "title": v["title"],
-                "views": curr_v,
-                "v_60m": max(0, curr_v - (v_60 if v_60 is not None else curr_v)),
-                "v_48h": max(0, curr_v - (v_48h_old if v_48h_old is not None else curr_v)),
-                "published_at": v["published_at"]
-            })
-        
-        ch_data["videos"] = video_list
-        ch_data["v_15m"] = c4
-        ch_data["v_30m"] = c3 + c4
-        ch_data["v_60m"] = c1 + c2 + c3 + c4
-        ch_data["slices_15m"] = [c1, c2, c3, c4]
-        ch_data["slices_48h"] = slices_48h
-        ch_data["v_24h_recent"] = v_24h_recent
-        ch_data["v_48h_recent"] = v_48h_recent
+                # Giữ gọn metadata chỉ cho các video còn tồn tại
+                for k in [k for k in list(older_meta_map.keys()) if k not in snap_map]:
+                    del older_meta_map[k]
 
-        # ====================================================================
-        # LUỒNG 2: QUÉT CATALOG ĐỊNH KỲ 24H
-        # ====================================================================
-        h_catalog = ch_data.setdefault("history_full_catalog", [])
+                cat_hist = ch_state.setdefault("catalog_history", [])
+                cat_hist.append([now_ts, snap_map])
+                ch_state["catalog_history"] = prune_points(cat_hist, now_ts, VIDEO_HISTORY_RETENTION_SEC)
+                ch_state.pop("legacy_catalog_totals", None)
+                ch_state["last_catalog_scan_ts"] = now_ts
 
-        if need_full_scan or not ch_data.get("catalog_snapshots"):
-            print(f"-> Full Catalog Scan toàn bộ video: {meta['title']}")
-            all_video_ids = fetch_all_channel_video_ids(uploads_pl)
-            all_stats = batch_get_video_stats(all_video_ids)
-            catalog_total_views = sum(s["views"] for s in all_stats.values())
+            # LUỒNG 3: Lưu mốc tổng view theo từng ngày UTC (giữ 400 ngày, cực nhẹ, chuẩn hóa 7N/30N/90N)
+            daily = ch_state.setdefault("daily_views", {})
+            daily[today_utc] = meta["total_views"]
+            if len(daily) > 400:
+                for old_day in sorted(daily.keys())[:-400]:
+                    del daily[old_day]
 
-            h_catalog.append([now_iso, catalog_total_views])
-            if len(h_catalog) > 300:
-                ch_data["history_full_catalog"] = h_catalog[-300:]
+        except Exception as e:
+            print(f"[ERROR] Lỗi khi xử lý kênh {meta['title']} ({ch_id}): {e}")
+            if ch_id in state["channels"]:
+                state["channels"][ch_id]["status"] = "error"
+                state["channels"][ch_id]["status_note"] = f"Lỗi tạm thời khi quét API: {e}"
 
-            catalog = ch_data.get("catalog_snapshots", {})
-            revived = []
-            if catalog:
-                latest_set = set(latest_100_ids)
-                for vid, s in all_stats.items():
-                    if vid not in latest_set and vid in catalog:
-                        v_delta = max(0, s["views"] - catalog[vid])
-                        if v_delta >= 100:
-                            revived.append({
-                                "id": vid,
-                                "title": s["title"],
-                                "views": s["views"],
-                                "v_delta_24h": v_delta,
-                                "published_at": s["published_at"]
-                            })
-                revived.sort(key=lambda x: x["v_delta_24h"], reverse=True)
-                ch_data["revived_videos"] = revived[:20]
+    state["prev_scan_ts"] = now_ts
+    state["updated_at"] = now_iso
 
-            ch_data["catalog_snapshots"] = {vid: s["views"] for vid, s in all_stats.items()}
+    save_state(state)
+    public_db = build_public_payload(state, now_dt, scan_gap_mins)
+    save_public_data(public_db)
+    update_readme(public_db)
+    print(f"[DONE] Hoàn tất cập nhật {len(public_db['channels'])} kênh.")
 
-        def get_catalog_views_ago(hours_ago):
-            target = now_ts - (hours_ago * 3600)
-            c_val = None
-            m_diff = float("inf")
-            target_ts_found = None
-            for item in h_catalog:
-                item_ts = datetime.fromisoformat(item[0]).timestamp()
-                diff = abs(item_ts - target)
-                if diff < m_diff:
-                    m_diff = diff
-                    c_val = item[1]
-                    target_ts_found = item_ts
-            if target_ts_found and (now_ts - target_ts_found) >= (hours_ago * 0.6 * 3600):
-                return c_val
-            return None
-
-        cat_now = h_catalog[-1][1] if h_catalog else None
-        cat_24h = get_catalog_views_ago(24)
-        cat_48h = get_catalog_views_ago(48)
-
-        if cat_now is not None and cat_24h is not None and cat_now >= cat_24h:
-            ch_data["v_24h"] = cat_now - cat_24h
-        else:
-            ch_data["v_24h"] = v_24h_recent
-
-        if cat_now is not None and cat_48h is not None and cat_now >= cat_48h:
-            ch_data["v_48h"] = cat_now - cat_48h
-        else:
-            ch_data["v_48h"] = v_48h_recent
-
-        diff_24h = max(0, ch_data["v_24h"] - ch_data["v_24h_recent"])
-        ch_data["anomaly_diff_24h"] = diff_24h
-        ch_data["has_revived_anomaly"] = (diff_24h >= 500) or (len(ch_data.get("revived_videos", [])) > 0)
-
-        # ====================================================================
-        # LUỒNG 3: VIEW DÀI HẠN (7N, 30N, 90N) TỪ TỔNG VIEW TOÀN KÊNH
-        # ====================================================================
-        channel_real_total = meta["total_views"]
-        h_channel = ch_data.setdefault("history_channel", [])
-        h_channel.append([now_iso, channel_real_total])
-        if len(h_channel) > 3000:
-            ch_data["history_channel"] = h_channel[-3000:]
-
-        def get_channel_views_ago(days_ago):
-            target = now_ts - (days_ago * 86400)
-            c_val = None
-            m_diff = float("inf")
-            target_ts_found = None
-            for item in h_channel:
-                item_ts = datetime.fromisoformat(item[0]).timestamp()
-                diff = abs(item_ts - target)
-                if diff < m_diff:
-                    m_diff = diff
-                    c_val = item[1]
-                    target_ts_found = item_ts
-            if target_ts_found and (now_ts - target_ts_found) >= (days_ago * 0.7 * 86400):
-                return c_val
-            return None
-
-        ch_7d = get_channel_views_ago(7)
-        ch_30d = get_channel_views_ago(30)
-        ch_90d = get_channel_views_ago(90)
-
-        ch_data["v_7d"] = max(0, channel_real_total - ch_7d) if ch_7d is not None else None
-        ch_data["v_30d"] = max(0, channel_real_total - ch_30d) if ch_30d is not None else None
-        ch_data["v_90d"] = max(0, channel_real_total - ch_90d) if ch_90d is not None else None
-
-        avg_15m = ch_data["v_60m"] / 4 if ch_data["v_60m"] > 0 else 0
-        ch_data["is_spike"] = ch_data["v_15m"] > max(50, avg_15m * 2)
-
-        # Tính sparkline động từ 12 cột cuối của slices_48h (biểu diễn 12 giờ qua)
-        chars = [" ", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
-        pts = slices_48h[-12:] if len(slices_48h) >= 12 else slices_48h
-        max_d = max(pts) if pts and max(pts) > 0 else 1
-        ch_data["sparkline"] = "".join(chars[min(7, int((d / max_d) * 7))] for d in pts)
-
-    if need_full_scan:
-        db["last_full_scan_date"] = today_str_utc
-
-    db["updated_at"] = now_iso
-    save_data(db)
-    print("Hoàn tất chu kỳ cập nhật dữ liệu 3 luồng.")
 
 if __name__ == "__main__":
     main()

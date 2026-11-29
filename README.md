@@ -1,14 +1,14 @@
-# 📊 YouTube Realtime Analytics Hub (Smart Pool 100 Engine)
-*Cập nhật: `2026-09-23 07:14:00 UTC`*
+# 📊 YouTube Public Views Radar (Multi-Channel Tracker)
+*Cập nhật tự động: `2026-11-29 02:40:39 UTC`*
 
-| Top | Kênh | View 30p | View 60p | 48 Giờ | 48 Cột Giờ | 7 Ngày Qua | Tổng Toàn Thời Gian | Subs |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| #1 | **Đường Xưa theo Thầy** | `+1,808` | `+2,100` | **+8,646** | `                                              █ ` | - | 6,228,449 | 7,500 |
-| #2 | **Nava - Tinh Hoa Hội Tụ** | `+104` | `+104` | **+104** | `                                                ` | - | 45,884,984 | 138,000 |
-| #3 | **Cuộc Sống Bình Yên Podcast** | `+32` | `+27` | **+115** | `                                              █▂` | - | 109,235 | 170 |
-| #4 | **Truyện Kể Về Đêm** | `+7` | `+7` | **+27** | `                                             █▄ ` | - | 8,452 | 21 |
-| #5 | **Chuyện Kể Ngày Nay** | `+3` | `+5` | **+3** | `                                              ▄█` | - | 5,056 | 26 |
-| #6 | **Tuổi Già Podcast** | `0` | `+52` | **+408** | `                                             █▆ ` | - | 27,546 | 22 |
-| #7 | **Tuổi Già Bình An Yên** | `0` | `+1` | **+9** | `                                             ▄█ ` | - | 1,586 | 9 |
-| #8 | **Nhân Sinh Tuổi Xế Chiều** | `0` | `+1` | **+1** | `                                              █▂` | - | 6,411 | 35 |
-| #9 | **Tuổi Xế Chiều Tươi Đẹp** | `0` | `0` | **0** | `                                                ` | - | 206 | 2 |
+| Top | Kênh | Trạng thái | View 60P | View 24H | View 48H | Xu hướng 12H | 7 Ngày | Tổng View | Subs |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| #1 | [**Đường Xưa theo Thầy**](https://www.youtube.com/channel/UCa25HQwhQLumaCep7PVkx5g) | ⚡ Video cũ nổ | `+1,846` | **+74,319** | `+133,968` | `▇▇▇█▇▇▇▄▄▆▇▇` | +450,037 | 10,345,218 | 8,920 |
+| #2 | [**Nava - Tinh Hoa Hội Tụ**](https://www.youtube.com/channel/UCUyC_mTQ0rh0tTW9fjJJ64Q) | ⚡ Video cũ nổ | `+47` | **+5,161** | `+11,146` | `▇▇▇█▇▇▇▄▄▄▄▄` | +43,276 | 46,159,770 | 138,000 |
+| #3 | [**Tuổi Già Podcast**](https://www.youtube.com/channel/UCsg5xBRx4_z7cBxdQGtc90Q) | ✅ Hoạt động | `0` | **+5** | `+6` | ` █ █ █      ` | +6 | 71,267 | 53 |
+| #4 | [**Truyện Kể Về Đêm**](https://www.youtube.com/channel/UCpfE3FcR_JlOsJuihS8yqyQ) | ✅ Hoạt động | `0` | **+2** | `+4` | `   █     █  ` | +11 | 32,604 | 75 |
+| #5 | [**Tuổi Già Bình An Yên**](https://www.youtube.com/channel/UCioadX9cstej8nD2MkfjiUA) | ✅ Hoạt động | `0` | **+2** | `+5` | `        █ █ ` | +8 | 10,662 | 48 |
+| #6 | [**Tuổi Xế Chiều Tươi Đẹp**](https://www.youtube.com/channel/UCKDWEQ-9r_K9Hjy9DTnAVEg) | ✅ Hoạt động | `0` | 0 | `0` | `            ` | +0 | 222 | 2 |
+| #7 | [**Chuyện Kể Ngày Nay**](https://www.youtube.com/channel/UCCfwitRCaxhGFeW7fqmjQLw) | ✅ Hoạt động | `0` | 0 | `0` | `            ` | +1 | 6,316 | 28 |
+| #8 | [**Cuộc Sống Bình Yên Podcast**](https://www.youtube.com/channel/UCPaIoX1IOEbPSBQhRIG1FYQ) | ⚠️ Mất tín hiệu | `0` | 0 | `0` | `            ` | - | 139,717 | 234 |
+| #9 | [**Nhân Sinh Tuổi Xế Chiều**](https://www.youtube.com/channel/UC_v068SSfHQLBolvRZ3hfpQ) | ⚠️ Mất tín hiệu | `0` | 0 | `0` | `            ` | - | 8,875 | 49 |
