@@ -851,9 +851,12 @@
           <span>Kết nối GitHub Token & Nhóm kênh</span>
           <span id="tokenStateText" style="font-size:0.66rem; color:var(--text-muted);"></span>
         </div>
-        <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
           <button class="btn-ghost" onclick="configureToken()" style="flex:1;">Cập nhật / Đổi GitHub Token</button>
           <button class="btn-ghost" id="btnScaleModeText" onclick="toggleScaleMode()">Thang biểu đồ: Riêng</button>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <button class="btn-ghost" id="btnAutoSortSettings" onclick="toggleAutoSort()" style="flex:1; text-align:left;">Tự xếp lại sau khi quét: Bật</button>
         </div>
 
         <div class="settings-subhead" style="margin-top:6px;">
@@ -941,6 +944,7 @@
       <button class="filter-pill" id="btnFilterActive" onclick="cycleQuickFilter()" title="Lọc nhanh kênh đang có view hoặc kênh nổ">Tất cả</button>
       <button class="filter-pill dead-alert" id="btnFilterDead" style="display:none;" onclick="toggleDeadFilter()">Lỗi (0)</button>
       <input type="text" id="searchInput" class="search-mini" placeholder="Tìm..." oninput="render()">
+      <button class="btn-icon" id="btnAutoSortToggle" onclick="toggleAutoSort()" title="Bật/Tắt tự nhảy vị trí sau mỗi lần quét">⇅</button>
       <button class="btn-icon" id="btnEyeToggle" onclick="togglePrivacyMode()" title="Làm mờ tên kênh, mail quản lý và tên video">👁</button>
       <button class="btn-icon" id="btnFoldToggle" onclick="toggleAllCards()" title="Thu gọn / Mở rộng thẻ">▲</button>
     </div>
@@ -959,6 +963,11 @@
 
     let db = null;
     let sortMode = localStorage.getItem('yt_sort_mode') || '24h';
+    let autoSortEnabled = localStorage.getItem('yt_auto_sort') !== 'false';
+    let pinnedChannelOrder = (() => {
+      try { return JSON.parse(localStorage.getItem('yt_pinned_order') || '[]'); }
+      catch (e) { return []; }
+    })();
     let statusFilter = 'all'; // 'all' | 'active' | 'hot' | 'dead'
     let radarTab = '24h';
     let useGlobalScale = localStorage.getItem('yt_global_scale') === 'true';
@@ -1152,7 +1161,21 @@
       if (!g.order.includes('__NONE__')) g.order.push('__NONE__');
       if (!g.channel_map || typeof g.channel_map !== 'object') g.channel_map = {};
       if (!g.channel_emails || typeof g.channel_emails !== 'object') g.channel_emails = {};
+      if (!Array.isArray(g.channel_order)) g.channel_order = [];
       return g;
+    }
+
+    function applyRemoteSortPrefs(gdata) {
+      const hasLocalPref = localStorage.getItem('yt_auto_sort') !== null;
+      if (typeof gdata.auto_sort === 'boolean' && (!hasLocalPref || localStorage.getItem('gh_token'))) {
+        autoSortEnabled = gdata.auto_sort;
+        localStorage.setItem('yt_auto_sort', autoSortEnabled ? 'true' : 'false');
+      }
+      if (Array.isArray(gdata.channel_order) && gdata.channel_order.length && (!hasLocalPref || localStorage.getItem('gh_token'))) {
+        pinnedChannelOrder = [...gdata.channel_order];
+        localStorage.setItem('yt_pinned_order', JSON.stringify(pinnedChannelOrder));
+      }
+      updateAutoSortUI();
     }
 
     function refreshEmailSuggestions() {
@@ -1169,6 +1192,7 @@
           const remoteData = await res.json();
           if (remoteData && Array.isArray(remoteData.groups)) {
             groupData = normalizeGroupData(remoteData);
+            applyRemoteSortPrefs(groupData);
             localStorage.setItem('cached_groups', JSON.stringify(groupData));
             const savedTab = sessionStorage.getItem('yt_selected_group');
             selectedGroup = (savedTab && groupData.order.includes(savedTab)) ? savedTab : (groupData.order[0] || 'ALL');
@@ -1625,11 +1649,84 @@
       render();
     }
 
+    function compareChannelsByMetric(a, b, mode) {
+      const aOk = a.status !== 'unavailable' ? 1 : 0;
+      const bOk = b.status !== 'unavailable' ? 1 : 0;
+      if (aOk !== bOk) return bOk - aOk;
+
+      let diff = 0;
+      if (mode === '60m') diff = (b.v_60m || 0) - (a.v_60m || 0) || (b.v_24h || 0) - (a.v_24h || 0);
+      else if (mode === '30m') diff = (b.v_30m || 0) - (a.v_30m || 0) || (b.v_60m || 0) - (a.v_60m || 0);
+      else if (mode === '24h') diff = (b.v_24h || 0) - (a.v_24h || 0) || (b.v_60m || 0) - (a.v_60m || 0);
+      else if (mode === '48h') diff = (b.v_48h || 0) - (a.v_48h || 0) || (b.v_24h || 0) - (a.v_24h || 0);
+      else if (mode === 'd_7') diff = (b.v_7d || 0) - (a.v_7d || 0);
+      else if (mode === 'd_30') diff = (b.v_30d || 0) - (a.v_30d || 0);
+      else if (mode === 'd_90') diff = (b.v_90d || 0) - (a.v_90d || 0);
+      else diff = (b.total_channel_views || 0) - (a.total_channel_views || 0);
+
+      if (diff !== 0) return diff;
+      return (a.id || '').localeCompare(b.id || '');
+    }
+
+    function captureCurrentChannelOrder(modeToUse = sortMode) {
+      if (!db || !db.channels) return [];
+      const all = Object.values(db.channels);
+      all.sort((a, b) => compareChannelsByMetric(a, b, modeToUse));
+      return all.map(c => c.id);
+    }
+
+    function updateAutoSortUI() {
+      const btnIcon = document.getElementById('btnAutoSortToggle');
+      const btnSet = document.getElementById('btnAutoSortSettings');
+      const sortBar = document.getElementById('sortTabsBar');
+
+      if (btnIcon) {
+        btnIcon.textContent = autoSortEnabled ? '⇅' : '🔒';
+        btnIcon.classList.toggle('active-tool', !autoSortEnabled);
+        btnIcon.title = autoSortEnabled
+          ? 'Đang tự động đẩy kênh view cao lên đầu sau mỗi lần quét (Bấm để khóa cố định vị trí)'
+          : 'Đang khóa cố định vị trí thẻ — không tự nhảy khi có view mới (Bấm để bật lại tự xếp)';
+      }
+      if (btnSet) {
+        btnSet.textContent = autoSortEnabled
+          ? 'Tự xếp lại sau khi quét: Bật (theo View)'
+          : 'Tự xếp lại sau khi quét: Tắt (🔒 Khóa vị trí)';
+      }
+      if (sortBar) {
+        sortBar.style.opacity = autoSortEnabled ? '1' : '0.78';
+      }
+    }
+
+    function toggleAutoSort() {
+      autoSortEnabled = !autoSortEnabled;
+      localStorage.setItem('yt_auto_sort', autoSortEnabled ? 'true' : 'false');
+      groupData.auto_sort = autoSortEnabled;
+
+      if (!autoSortEnabled) {
+        // Đóng băng đúng vị trí hiện tại để thẻ không nhảy loạn khi quét chu kỳ mới
+        pinnedChannelOrder = captureCurrentChannelOrder(sortMode);
+        localStorage.setItem('yt_pinned_order', JSON.stringify(pinnedChannelOrder));
+        groupData.channel_order = [...pinnedChannelOrder];
+      }
+
+      updateAutoSortUI();
+      saveGroupsToGitHub();
+      render();
+    }
+
     function changeSort(mode, btnEl) {
       sortMode = mode;
       localStorage.setItem('yt_sort_mode', mode);
       document.querySelectorAll('#sortTabsBar .btn-sort').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
+
+      // Nếu đang khóa vị trí mà người dùng chủ động bấm 24H/60P/7N => xếp 1 lần theo mục vừa bấm rồi giữ cố định tiếp
+      if (!autoSortEnabled && db && db.channels) {
+        pinnedChannelOrder = captureCurrentChannelOrder(mode);
+        localStorage.setItem('yt_pinned_order', JSON.stringify(pinnedChannelOrder));
+        groupData.channel_order = [...pinnedChannelOrder];
+        saveGroupsToGitHub();
+      }
       render();
     }
 
@@ -1693,20 +1790,22 @@
       const metaCount = document.getElementById('channelCountMeta');
       if (metaCount) metaCount.textContent = `· ${chList.length}/${allChannels.length} kênh`;
 
-      chList.sort((a, b) => {
-        const aOk = a.status !== 'unavailable' ? 1 : 0;
-        const bOk = b.status !== 'unavailable' ? 1 : 0;
-        if (aOk !== bOk) return bOk - aOk;
-
-        if (sortMode === '60m') return (b.v_60m || 0) - (a.v_60m || 0) || (b.v_24h || 0) - (a.v_24h || 0);
-        if (sortMode === '30m') return (b.v_30m || 0) - (a.v_30m || 0) || (b.v_60m || 0) - (a.v_60m || 0);
-        if (sortMode === '24h') return (b.v_24h || 0) - (a.v_24h || 0) || (b.v_60m || 0) - (a.v_60m || 0);
-        if (sortMode === '48h') return (b.v_48h || 0) - (a.v_48h || 0) || (b.v_24h || 0) - (a.v_24h || 0);
-        if (sortMode === 'd_7') return (b.v_7d || 0) - (a.v_7d || 0);
-        if (sortMode === 'd_30') return (b.v_30d || 0) - (a.v_30d || 0);
-        if (sortMode === 'd_90') return (b.v_90d || 0) - (a.v_90d || 0);
-        return (b.total_channel_views || 0) - (a.total_channel_views || 0);
-      });
+      if (autoSortEnabled) {
+        chList.sort((a, b) => compareChannelsByMetric(a, b, sortMode));
+      } else {
+        // Giữ nguyên thứ tự đã khóa; kênh mới thêm chưa có trong danh sách khóa sẽ nằm gọn ở cuối
+        if (!pinnedChannelOrder.length) {
+          pinnedChannelOrder = captureCurrentChannelOrder(sortMode);
+          localStorage.setItem('yt_pinned_order', JSON.stringify(pinnedChannelOrder));
+        }
+        const posMap = new Map(pinnedChannelOrder.map((id, i) => [id, i]));
+        chList.sort((a, b) => {
+          const ia = posMap.has(a.id) ? posMap.get(a.id) : 999999;
+          const ib = posMap.has(b.id) ? posMap.get(b.id) : 999999;
+          if (ia !== ib) return ia - ib;
+          return compareChannelsByMetric(a, b, sortMode);
+        });
+      }
 
       const container = document.getElementById('appContainer');
       container.innerHTML = '';
@@ -2684,6 +2783,8 @@
 
       const scaleEl = document.getElementById('btnScaleModeText');
       if (scaleEl) scaleEl.textContent = useGlobalScale ? 'Thang biểu đồ: Chung' : 'Thang biểu đồ: Riêng';
+
+      updateAutoSortUI();
 
       document.querySelectorAll('#sortTabsBar .btn-sort').forEach(b => {
         b.classList.toggle('active', b.dataset.sort === sortMode);
