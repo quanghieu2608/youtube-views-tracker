@@ -444,8 +444,31 @@
       user-select: none;
       line-height: 1.2;
     }
-    .ch-title-wrap { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; }
+    .ch-title-wrap { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
     .rank-num { font-size: 0.7rem; color: var(--text-muted); font-weight: 500; flex-shrink: 0; }
+    .ch-avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-active);
+    }
+    .ch-avatar-fallback {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--surface-active);
+      border: 1px solid var(--border-strong);
+      color: var(--text-sub);
+      font-size: 0.62rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
     .ch-title {
       font-size: 0.84rem;
       font-weight: 600;
@@ -532,6 +555,8 @@
 
     /* PRIVACY BLUR */
     body.privacy-mode .ch-title-text,
+    body.privacy-mode .ch-avatar,
+    body.privacy-mode .ch-avatar-fallback,
     body.privacy-mode .email-note-text,
     body.privacy-mode .radar-ch-link { filter: blur(6px); user-select: none; pointer-events: none; }
     body.privacy-mode .v-title,
@@ -1751,11 +1776,16 @@
 
         const ytUrl = `https://www.youtube.com/channel/${encodeURIComponent(ch.id)}/videos`;
         const studioUrl = `https://studio.youtube.com/channel/${encodeURIComponent(ch.id)}/analytics`;
+        const initialChar = escapeHTML(((ch.title || ch.id).trim().charAt(0) || '?').toUpperCase());
+        const avatarHtml = ch.thumbnail
+          ? `<img class="ch-avatar" src="${escapeHTML(ch.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';"><span class="ch-avatar-fallback" style="display:none;">${initialChar}</span>`
+          : `<span class="ch-avatar-fallback">${initialChar}</span>`;
 
         card.innerHTML = `
           <div class="card-head" onclick="toggleCollapse('${ch.id}', event)">
             <div class="ch-title-wrap">
               <span class="rank-num mono">${idx + 1}.</span>
+              ${avatarHtml}
               <div class="ch-title" title="${safeChTitle}">
                 <span class="ch-title-text">${safeChTitle}</span>
               </div>
