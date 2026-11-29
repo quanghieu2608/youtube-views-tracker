@@ -5,13 +5,15 @@
     "ALL",
     "__NONE__",
     "Nông Trại",
-    "Hoang Đảo"
+    "Hoang Đảo",
+    "Noel"
   ],
   "groups": [
     "Podcast",
     "Kênh Chính",
     "Nông Trại",
-    "Hoang Đảo"
+    "Hoang Đảo",
+    "Noel"
   ],
   "channel_map": {
     "UCa25HQwhQLumaCep7PVkx5g": "Kênh Chính",
