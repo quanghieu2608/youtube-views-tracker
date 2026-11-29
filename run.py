@@ -246,26 +246,30 @@ def prune_points(pts: list, ref_ts: float, window_sec: float) -> list:
     return pts[-2:]
 
 
-def interp_views(pts: list, target_ts: float, birth_ts: float = 0.0) -> float:
+def interp_views(pts: list, target_ts: float, pub_ts: float = 0.0, tracked_since: float = 0.0) -> float:
     """
-    Nội suy tuyến tính từng đoạn trên đường cong lượt xem tích lũy.
-    - Nếu video xuất bản sau khi kênh đã được theo dõi (birth_ts > 0 và birth_ts < pts[0][0]),
-      neo gốc [birth_ts, 0] để bắt trọn view nổ ngay lần quét đầu tiên sau khi đăng.
-    - Nếu target_ts trước mốc theo dõi đầu tiên của kênh, trả về pts[0][1] (delta = 0, tuyệt đối không nổ ảo).
+    Nội suy tuyến tính trên đường cong lượt xem tích lũy:
+    - Mọi thời điểm trước lúc video xuất bản (target_ts <= pub_ts) chắc chắn có 0 view.
+    - Nếu video đăng SAU khi kênh đã được theo dõi (pub_ts >= tracked_since - 1800), nội suy mượt từ [pub_ts, 0].
+    - Nếu kênh MỚI ĐƯỢC THÊM vào hệ thống (pub_ts < tracked_since - 1800):
+      + Với mốc trước lúc đăng (vd 24H/48H cho video vừa đăng hôm qua): trả về 0 => hiện đúng tổng view video đạt được từ lúc đăng!
+      + Với mốc sau lúc đăng nhưng trước lần quét đầu tiên (vd 60P): giữ pts[0][1] để không bịa view 60P giả.
     """
     if not pts:
         return 0.0
 
+    if pub_ts > 0 and target_ts <= pub_ts:
+        return 0.0
+
     series = pts
-    if 0 < birth_ts < pts[0][0]:
-        series = [[birth_ts, 0]] + pts
+    if pub_ts > 0 and tracked_since > 0 and pub_ts >= tracked_since - 1800 and pub_ts < pts[0][0]:
+        series = [[pub_ts, 0]] + pts
 
     if target_ts <= series[0][0]:
         return float(series[0][1])
     if target_ts >= series[-1][0]:
         return float(series[-1][1])
 
-    # Tìm vị trí nhị phân trên danh sách đã sắp xếp thời gian
     ts_list = [p[0] for p in series]
     pos = bisect_right(ts_list, target_ts)
     t0, v0 = series[pos - 1]
@@ -273,7 +277,6 @@ def interp_views(pts: list, target_ts: float, birth_ts: float = 0.0) -> float:
     if t1 <= t0:
         return float(v1)
     ratio = (target_ts - t0) / (t1 - t0)
-    # Kẹp không giảm để tránh nhiễu khi YouTube khấu trừ view ảo nhỏ
     v1_eff = max(v0, v1)
     return v0 + ratio * (v1_eff - v0)
 
@@ -557,6 +560,11 @@ def compute_channel_public_metrics(
     revived_candidates = {}
 
     # 1. Tính toán Luồng 1 (Top 100 Video Mới) bằng nội suy tuyến tính liên tục
+    uploads_7d_views = 0
+    uploads_30d_views = 0
+    uploads_90d_views = 0
+    oldest_vid_age_days = 0.0
+
     for vid in latest_ids:
         meta = v_meta.get(vid)
         if not meta:
@@ -564,19 +572,28 @@ def compute_channel_public_metrics(
         curr_v = int(meta.get("views", 0))
         pub_at = meta.get("published_at", "")
         pub_ts = parse_iso_ts(pub_at)
-        # Chỉ neo gốc 0 view lúc đăng nếu video thực sự đăng sau khi kênh bắt đầu được theo dõi
-        birth_ts = pub_ts if (pub_ts > 0 and pub_ts >= tracked_since - 1800) else 0.0
+
+        if pub_ts > 0:
+            vid_age_days = (now_ts - pub_ts) / 86400.0
+            if vid_age_days > oldest_vid_age_days:
+                oldest_vid_age_days = vid_age_days
+            if vid_age_days <= 7.0:
+                uploads_7d_views += curr_v
+            if vid_age_days <= 30.0:
+                uploads_30d_views += curr_v
+            if vid_age_days <= 90.0:
+                uploads_90d_views += curr_v
 
         vh = v_hists.get(vid, [[now_ts, curr_v]])
 
         # Làm tròn tại các mốc biên để tổng từng lát cắt khớp tuyệt đối 100% với tổng khung giờ (telescoping sum)
-        i_now = round(interp_views(vh, now_ts, birth_ts))
-        i_15 = round(interp_views(vh, now_ts - 15 * 60, birth_ts))
-        i_30 = round(interp_views(vh, now_ts - 30 * 60, birth_ts))
-        i_45 = round(interp_views(vh, now_ts - 45 * 60, birth_ts))
-        i_60 = round(interp_views(vh, now_ts - 60 * 60, birth_ts))
-        i_24h_old = round(interp_views(vh, now_ts - 24 * 3600, birth_ts))
-        i_48h_old = round(interp_views(vh, now_ts - 48 * 3600, birth_ts))
+        i_now = round(interp_views(vh, now_ts, pub_ts, tracked_since))
+        i_15 = round(interp_views(vh, now_ts - 15 * 60, pub_ts, tracked_since))
+        i_30 = round(interp_views(vh, now_ts - 30 * 60, pub_ts, tracked_since))
+        i_45 = round(interp_views(vh, now_ts - 45 * 60, pub_ts, tracked_since))
+        i_60 = round(interp_views(vh, now_ts - 60 * 60, pub_ts, tracked_since))
+        i_24h_old = round(interp_views(vh, now_ts - 24 * 3600, pub_ts, tracked_since))
+        i_48h_old = round(interp_views(vh, now_ts - 48 * 3600, pub_ts, tracked_since))
 
         d_c4 = max(0, i_now - i_15)
         d_c3 = max(0, i_15 - i_30)
@@ -596,7 +613,7 @@ def compute_channel_public_metrics(
         v_48h_recent += vid_48h
 
         hourly_ints = [
-            round(interp_views(vh, now_ts - h * 3600, birth_ts)) for h in range(48, -1, -1)
+            round(interp_views(vh, now_ts - h * 3600, pub_ts, tracked_since)) for h in range(48, -1, -1)
         ]
         for idx_h in range(48):
             slices_48h[idx_h] += max(0, hourly_ints[idx_h + 1] - hourly_ints[idx_h])
@@ -695,13 +712,27 @@ def compute_channel_public_metrics(
     v_30d, d30_days = lookup_daily_delta(daily_views, effective_total, now_dt, 30, min_ratio=0.75)
     v_90d, d90_days = lookup_daily_delta(daily_views, effective_total, now_dt, 90, min_ratio=0.65)
 
+    # Với kênh mới thêm chưa đủ lịch sử ngày: tính chính xác phần view từ các video xuất bản trong khung 7N/30N/90N
+    all_vids_covered = len(latest_ids) >= int(ch_state.get("videos_count", 0))
+    if v_7d is None and (uploads_7d_views > 0 or (all_vids_covered and oldest_vid_age_days <= 7.0)):
+        v_7d = max(v_48h_total, uploads_7d_views)
+        d7_days = 7
+    if v_30d is None and (uploads_30d_views > 0 or (all_vids_covered and oldest_vid_age_days <= 30.0)):
+        v_30d = max(v_7d or 0, uploads_30d_views)
+        d30_days = 30
+    if v_90d is None and (uploads_90d_views > 0 or (all_vids_covered and oldest_vid_age_days <= 90.0)):
+        v_90d = max(v_30d or 0, uploads_90d_views)
+        d90_days = 90
+
     # Kẹp đơn điệu để tránh trường hợp Channel API cập nhật chậm hơn tổng view thực tế của các video
     if v_7d is not None:
-        v_7d = max(v_7d, v_48h_total)
+        v_7d = max(v_7d, v_48h_total, uploads_7d_views)
     if v_30d is not None and v_7d is not None:
-        v_30d = max(v_30d, v_7d)
+        v_30d = max(v_30d, v_7d, uploads_30d_views)
     if v_90d is not None and v_30d is not None:
-        v_90d = max(v_90d, v_30d)
+        v_90d = max(v_90d, v_30d, uploads_90d_views)
+
+    tracked_hours = round(max(0.0, (now_ts - tracked_since) / 3600.0), 1)
 
     # 4. Hệ thống phát hiện Kênh Nổ View (Spike & Velocity Engine)
     avg_hourly_24h = v_24h_total / 24.0 if v_24h_total > 0 else 0.0
@@ -714,7 +745,7 @@ def compute_channel_public_metrics(
         and v_15m >= max(avg_15m_in_hour * 1.8, (avg_hourly_24h / 4.0) * 2.2)
     )
     spike_60m = v_60m >= 100 and avg_hourly_24h > 0 and v_60m >= avg_hourly_24h * 2.0
-    avg_daily_7d = (v_7d / 7.0) if (v_7d and v_7d > 0) else 0.0
+    avg_daily_7d = (v_7d / 7.0) if (v_7d and v_7d > 0 and len(daily_views) >= 3) else 0.0
     spike_24h = v_24h_total >= 500 and avg_daily_7d > 0 and v_24h_total >= avg_daily_7d * 1.8
 
     is_spike = bool(spike_15m or spike_60m or spike_24h)
@@ -740,6 +771,7 @@ def compute_channel_public_metrics(
         "thumbnail": ch_state.get("thumbnail", ""),
         "status": status,
         "status_note": ch_state.get("status_note", ""),
+        "tracked_hours": tracked_hours,
         "subs": int(ch_state.get("subs", 0)),
         "videos_count": int(ch_state.get("videos_count", 0)),
         "total_channel_views": effective_total,

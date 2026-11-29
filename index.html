@@ -1711,6 +1711,7 @@
           <div class="card-meta-row" onclick="event.stopPropagation();">
             <div class="meta-left">
               ${alertBadgeHtml}
+              ${(!isDead && ch.tracked_hours !== undefined && ch.tracked_hours < 2) ? `<span title="Kênh mới thêm — view 60P được theo dõi từ thời điểm thêm kênh" style="color:var(--text-muted); border:1px solid var(--border); padding:0 4px; border-radius:3px; font-size:0.57rem;">Mới thêm</span>` : ''}
               <button class="email-note-btn ${ownerEmail ? '' : 'empty'} btn-email-edit" title="Bấm để sửa Mail quản lý / ghi chú kênh">
                 ${ownerEmail ? `✉ <span class="email-note-text">${escapeHTML(ownerEmail)}</span>` : '+ Gán mail'}
               </button>
