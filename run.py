@@ -357,10 +357,14 @@ def load_and_resolve_channels(yt: YouTubeClient | None) -> list[str]:
             with open(GROUPS_FILE, "r", encoding="utf-8") as f:
                 gdata = json.load(f)
             cmap = gdata.get("channel_map", {})
+            emap = gdata.get("channel_emails", {})
             changed_g = False
             for h_key, cid in handle_to_id.items():
                 if h_key in cmap:
                     cmap[cid] = cmap.pop(h_key)
+                    changed_g = True
+                if h_key in emap:
+                    emap[cid] = emap.pop(h_key)
                     changed_g = True
             if changed_g:
                 with open(GROUPS_FILE, "w", encoding="utf-8") as f:

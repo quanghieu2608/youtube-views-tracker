@@ -6,148 +6,265 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>YouTube Views Radar Pro</title>
+  <title>YouTube Views Radar</title>
   <style>
     :root {
-      --bg: #090c10;
-      --card-bg: #161b22;
-      --card-sub: #0d1117;
-      --primary: #58a6ff;
-      --accent: #3fb950;
-      --warning: #d29922;
-      --danger: #f85149;
-      --orange: #f0883e;
-      --purple: #bc8cff;
-      --text: #c9d1d9;
-      --text-bright: #f0f6fc;
-      --subtext: #8b949e;
-      --border: #30363d;
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-sub: #0c0c0f;
+      --surface-active: #1f2026;
+      --border: #202127;
+      --border-strong: #32343e;
+
+      --text-zero: #383b44;
+      --text-muted: #686d78;
+      --text-sub: #9ca3af;
+      --text-main: #e4e6eb;
+      --text-bright: #ffffff;
+
+      /* Chỉ dùng màu cho tín hiệu View đang chạy & Nổ View */
+      --signal-live: #34d399;
+      --signal-hot: #fb923c;
+      --signal-hot-bg: rgba(251, 146, 60, 0.12);
+      --signal-hot-border: rgba(251, 146, 60, 0.42);
+      --danger: #ef4444;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; }
+
     body {
       background: var(--bg);
-      color: var(--text);
-      padding: 10px 12px 64px;
-      max-width: 1620px;
+      color: var(--text-main);
+      padding: 10px 12px 60px;
+      max-width: 1600px;
       margin: 0 auto;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* HEADER */
-    header { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
-    .header-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    h1 { font-size: 1rem; color: var(--text-bright); display: flex; align-items: center; gap: 7px; font-weight: 700; }
-    .header-actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 
-    .live-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 8px var(--accent); transition: all 0.3s; flex-shrink: 0; }
-    .live-dot.syncing { background: var(--warning); box-shadow: 0 0 8px var(--warning); }
-    .live-dot.flash-white {
-      background: #ffffff !important;
-      box-shadow: 0 0 12px #ffffff !important;
-      animation: pulseWhite 0.25s infinite alternate !important;
-    }
-    @keyframes pulseWhite { from { opacity: 0.3; transform: scale(0.85); } to { opacity: 1; transform: scale(1.2); } }
-
-    .btn-header {
-      background: #21262d;
+    /* HEADER TỐI GIẢN */
+    header {
+      background: var(--surface);
       border: 1px solid var(--border);
-      color: var(--text);
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 0.71rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      transition: all 0.15s ease;
+      border-radius: 10px;
+      padding: 9px 12px 0;
+      margin-bottom: 8px;
+      overflow: hidden;
     }
-    .btn-header:hover { border-color: var(--primary); color: var(--text-bright); }
-    .btn-header:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-header.btn-scan-now { background: rgba(63, 185, 80, 0.14); border-color: rgba(63, 185, 80, 0.45); color: var(--accent); }
-    .btn-header.btn-scan-now:hover { background: rgba(63, 185, 80, 0.25); }
-    .btn-header.token-ok { border-color: rgba(88, 166, 255, 0.4); color: var(--primary); }
-
-    .timer-pill {
-      background: var(--card-sub);
-      border: 1px solid var(--border);
-      padding: 6px 10px;
-      border-radius: 6px;
-      margin-top: 8px;
+    .header-main {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      font-size: 0.74rem;
+      padding-bottom: 8px;
     }
-    .countdown-box { display: flex; align-items: center; gap: 6px; }
-    .countdown { font-family: monospace; font-size: 0.84rem; font-weight: 700; color: var(--primary); }
-
-    .progress-wrap { width: 100%; height: 4px; background: #21262d; border-radius: 2px; margin-top: 6px; overflow: hidden; }
-    .progress-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.8s linear; }
-    .progress-fill.syncing-mode { background: linear-gradient(90deg, var(--warning), #ffb020); }
-    .progress-fill.rush-to-finish {
-      background: linear-gradient(90deg, #ffffff, var(--accent)) !important;
-      transition: width 0.35s cubic-bezier(0.1, 0.9, 0.2, 1) !important;
-    }
-
-    .meta-sub { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.66rem; color: var(--subtext); margin-top: 5px; padding: 0 2px; }
-    .gap-warn { color: var(--warning); font-weight: 600; }
-
-    /* TỔNG QUAN TOÀN HỆ THỐNG */
-    .overview-strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .ov-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 10px;
+    .brand-wrap {
       display: flex;
-      flex-direction: column;
-      justify-content: center;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    .ov-label { font-size: 0.6rem; color: var(--subtext); font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
-    .ov-val { font-size: 0.98rem; font-weight: 800; color: var(--text-bright); margin-top: 2px; font-family: monospace; }
-
-    /* BỘ LỌC NHANH TÌNH TRẠNG KÊNH */
-    .quick-status-bar {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      margin-bottom: 8px;
-      padding-bottom: 2px;
-    }
-    .quick-status-bar::-webkit-scrollbar { display: none; }
-    .status-chip {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      color: var(--subtext);
-      padding: 5px 10px;
-      border-radius: 14px;
-      font-size: 0.69rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
+    h1 {
+      font-size: 0.94rem;
+      color: var(--text-bright);
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 7px;
+      font-weight: 650;
+      letter-spacing: -0.2px;
     }
-    .status-chip.active { background: rgba(88, 166, 255, 0.16); color: var(--primary); border-color: var(--primary); }
-    .status-chip.chip-hot.active { background: rgba(248, 81, 73, 0.18); color: #ff7b72; border-color: var(--danger); }
-    .status-chip.chip-dead.active { background: rgba(210, 153, 34, 0.2); color: var(--warning); border-color: var(--warning); }
-    .status-chip.chip-radar { border-color: rgba(240, 136, 62, 0.45); color: #ffa657; }
-    .status-chip.chip-radar.active { background: rgba(240, 136, 62, 0.2); border-color: var(--orange); color: #ffb86c; }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      transition: all 0.25s;
+      flex-shrink: 0;
+    }
+    .live-dot.online { background: var(--signal-live); box-shadow: 0 0 6px rgba(52, 211, 153, 0.5); }
+    .live-dot.syncing { background: var(--signal-hot); box-shadow: 0 0 8px var(--signal-hot); }
+    .live-dot.flash-white { background: #fff !important; box-shadow: 0 0 10px #fff !important; }
 
-    /* PANEL RADAR TOP VIDEO ĐANG NỔ */
+    .sync-meta {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .countdown-inline { color: var(--text-sub); font-weight: 600; }
+
+    .header-actions { display: flex; gap: 5px; align-items: center; }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-ghost:hover { background: var(--surface-active); color: var(--text-bright); border-color: var(--border-strong); }
+    .btn-ghost.active { background: var(--surface-active); color: var(--text-bright); border-color: var(--border-strong); }
+    .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .progress-hairline { width: calc(100% + 24px); margin-left: -12px; height: 2px; background: #18191e; }
+    .progress-fill { height: 100%; width: 100%; background: #343842; transition: width 0.8s linear; }
+    .progress-fill.syncing-mode { background: var(--signal-hot); }
+    .progress-fill.rush-to-finish { background: var(--signal-live) !important; transition: width 0.3s ease !important; }
+
+    /* HỘP PANEL ẨN (THÊM KÊNH / CÀI ĐẶT) */
+    .panel-box {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      display: none;
+    }
+    .panel-box.active { display: block; }
+    .panel-title { font-size: 0.78rem; font-weight: 600; color: var(--text-bright); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 2fr 1.6fr 1fr auto;
+      gap: 6px;
+    }
+    @media (max-width: 760px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .input-clean, .select-clean {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      color: var(--text-bright);
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      outline: none;
+    }
+    .input-clean:focus, .select-clean:focus { border-color: var(--text-sub); }
+    .input-clean::placeholder { color: var(--text-muted); }
+
+    .btn-solid {
+      background: var(--text-bright);
+      color: #09090b;
+      font-weight: 600;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-solid:hover { opacity: 0.9; }
+    .btn-solid:disabled { opacity: 0.4; cursor: not-allowed; }
+    .status-msg { font-size: 0.72rem; margin-top: 6px; color: var(--text-sub); }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 760px) {
+      .settings-grid { grid-template-columns: 1fr; }
+    }
+    .settings-block {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .settings-subhead { font-size: 0.72rem; font-weight: 600; color: var(--text-main); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* DẢI TỔNG QUAN 1 HÀNG GỌN SẠCH */
+    .summary-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .sum-cell { display: flex; flex-direction: column; }
+    .sum-cell + .sum-cell { border-left: 1px solid var(--border); padding-left: 10px; }
+    .sum-label { font-size: 0.58rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .sum-val { font-size: 0.96rem; font-weight: 700; margin-top: 2px; color: var(--text-zero); }
+    .sum-val.has-val { color: var(--text-bright); }
+    .sum-val.has-live { color: var(--signal-live); }
+
+    /* THANH NHÓM & RADAR VIDEO */
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .group-tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex: 1;
+      padding: 2px 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .group-tabs::-webkit-scrollbar { display: none; }
+
+    .btn-group-pill {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 0.73rem;
+      font-weight: 500;
+      cursor: grab;
+      white-space: nowrap;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-x;
+      transition: all 0.15s ease;
+    }
+    .btn-group-pill:hover { color: var(--text-main); }
+    .btn-group-pill.active {
+      background: var(--surface-active);
+      color: var(--text-bright);
+      border-color: var(--border-strong);
+      font-weight: 600;
+    }
+    .btn-group-pill .pill-count { color: var(--text-muted); font-size: 0.67rem; margin-left: 3px; }
+    .btn-group-pill.dragging { opacity: 0.35; }
+    .btn-group-pill.touch-active { touch-action: none !important; background: var(--surface-active); border-color: var(--text-sub) !important; transform: scale(1.04); z-index: 100; }
+    .btn-group-pill.drag-over { border-color: var(--text-bright) !important; }
+
+    .btn-radar-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 0.71rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-radar-pill.has-hot { color: var(--signal-hot); border-color: var(--signal-hot-border); background: var(--signal-hot-bg); font-weight: 600; }
+    .btn-radar-pill.active { background: var(--surface-active); color: var(--text-bright); border-color: var(--border-strong); }
+
+    /* PANEL RADAR TOP VIDEO */
     .radar-panel {
-      background: var(--card-bg);
-      border: 1px solid rgba(240, 136, 62, 0.45);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
       border-radius: 10px;
       padding: 10px 12px;
       margin-bottom: 10px;
@@ -155,162 +272,125 @@
     }
     .radar-panel.active { display: block; }
     .radar-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-    .radar-title { font-size: 0.82rem; font-weight: 700; color: #ffa657; display: flex; align-items: center; gap: 6px; }
+    .radar-title { font-size: 0.76rem; font-weight: 600; color: var(--text-main); }
     .radar-grid {
       display: grid;
       grid-template-columns: 1fr;
       gap: 6px;
-      max-height: 320px;
+      max-height: 300px;
       overflow-y: auto;
-      padding-right: 2px;
     }
     @media (min-width: 820px) {
       .radar-grid { grid-template-columns: repeat(2, 1fr); }
     }
     .radar-item {
-      background: var(--card-sub);
+      background: var(--surface-sub);
       border: 1px solid var(--border);
-      border-radius: 7px;
+      border-radius: 6px;
       padding: 7px 9px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
       gap: 4px;
     }
-    .radar-v-title { color: var(--text-bright); font-size: 0.76rem; font-weight: 600; text-decoration: none; line-height: 1.3; }
-    .radar-v-title:hover { color: var(--primary); }
-    .radar-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.66rem; }
-    .radar-ch-tag {
-      color: var(--primary);
-      background: rgba(88, 166, 255, 0.1);
-      padding: 1px 6px;
-      border-radius: 4px;
-      text-decoration: none;
-      font-weight: 600;
-      max-width: 55%;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .radar-v-title { color: var(--text-main); font-size: 0.75rem; font-weight: 500; text-decoration: none; line-height: 1.3; }
+    .radar-v-title:hover { color: var(--text-bright); }
+    .radar-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.67rem; color: var(--text-muted); }
+    .radar-ch-link { color: var(--text-sub); text-decoration: none; max-width: 55%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .radar-ch-link:hover { color: var(--text-bright); }
+
+    /* THANH SẮP XẾP & BỘ LỌC TỐI GIẢN */
+    .toolbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
     }
+    .sort-bar {
+      display: flex;
+      gap: 3px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 8px;
+    }
+    .sort-bar::-webkit-scrollbar { display: none; }
+    .btn-sort {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 4px 9px;
+      border-radius: 5px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-sort:hover { color: var(--text-main); }
+    .btn-sort.active { background: var(--surface-active); color: var(--text-bright); font-weight: 600; }
 
-    /* HỘP THÊM KÊNH & QUẢN LÝ NHÓM */
-    .panel-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: none; }
-    .panel-box.active { display: block; }
-    .input-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .input-box { background: var(--card-sub); border: 1px solid var(--border); color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; flex: 2; min-width: 200px; outline: none; }
-    .input-box:focus { border-color: var(--primary); }
-    .select-group-box { background: var(--card-sub); border: 1px solid var(--border); color: var(--text-bright); padding: 6px 8px; border-radius: 6px; font-size: 0.75rem; flex: 1; min-width: 130px; outline: none; }
-    .btn-action { background: var(--accent); color: #000; font-weight: 700; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; }
-    .btn-action:disabled { background: #333; color: #777; cursor: not-allowed; }
-    .btn-secondary { background: #21262d; color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; font-size: 0.72rem; cursor: pointer; }
-    .status-msg { font-size: 0.71rem; margin-top: 5px; }
-
-    /* DẢI TAB NHÓM */
-    .group-bar-wrap { display: flex; align-items: center; gap: 5px; margin-bottom: 8px; overflow: hidden; }
-    .group-tabs {
+    .tools-right {
       display: flex;
       gap: 5px;
-      overflow-x: auto;
-      padding: 3px 0;
-      scrollbar-width: none;
-      flex: 1;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-    .group-tabs::-webkit-scrollbar { display: none; }
-
-    .btn-group-pill {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      color: var(--subtext);
-      padding: 6px 12px;
-      border-radius: 12px;
-      font-size: 0.72rem;
-      font-weight: 600;
-      cursor: grab;
-      white-space: nowrap;
-      display: inline-flex;
       align-items: center;
-      gap: 4px;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: pan-x;
-      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+      margin-left: auto;
     }
-    .btn-group-pill:active { cursor: grabbing; }
-    .btn-group-pill.active { background: rgba(88, 166, 255, 0.15); color: var(--primary); border-color: var(--primary); }
-    .btn-group-pill.dragging { opacity: 0.4; transform: scale(0.92); }
-    .btn-group-pill.touch-active {
-      touch-action: none !important;
-      opacity: 0.75;
-      transform: scale(1.06);
-      border-color: var(--primary) !important;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.5);
-      z-index: 100;
-    }
-    .btn-group-pill.drag-over { border-color: var(--accent) !important; background: rgba(63, 185, 80, 0.2) !important; transform: scale(0.95); }
-
-    .btn-group-tool {
-      background: #21262d;
-      border: 1px dashed var(--border);
-      color: var(--subtext);
-      padding: 6px 9px;
-      border-radius: 12px;
+    .filter-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 5px 9px;
+      border-radius: 7px;
       font-size: 0.69rem;
+      font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
     }
-    .btn-group-tool:hover { color: var(--text-bright); border-color: var(--primary); }
+    .filter-pill.active { background: var(--surface-active); color: var(--text-bright); border-color: var(--border-strong); }
+    .filter-pill.dead-alert { color: var(--signal-hot); border-color: var(--signal-hot-border); }
 
-    /* BỘ SẮP XẾP THỜI GIAN & CÔNG CỤ */
-    .controls-wrapper { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .controls { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; flex: 1; scrollbar-width: none; }
-    .controls::-webkit-scrollbar { display: none; }
-    .btn-tab { background: var(--card-bg); border: 1px solid var(--border); color: var(--subtext); padding: 6px 12px; border-radius: 16px; font-size: 0.72rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
-    .btn-tab.active { background: var(--primary); color: #000; border-color: var(--primary); }
-
-    .action-tools { display: flex; gap: 5px; flex-shrink: 0; align-items: center; }
     .search-mini {
-      background: var(--card-bg);
+      background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text-bright);
-      padding: 5px 8px;
-      border-radius: 8px;
-      font-size: 0.72rem;
-      width: 125px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 0.71rem;
+      width: 130px;
       outline: none;
     }
-    .search-mini:focus { border-color: var(--primary); width: 165px; transition: width 0.2s ease; }
+    .search-mini:focus { border-color: var(--border-strong); width: 175px; transition: width 0.18s ease; }
+    .search-mini::placeholder { color: var(--text-muted); }
 
-    .btn-icon-toggle {
-      background: #21262d;
+    .btn-icon {
+      background: var(--surface);
       border: 1px solid var(--border);
-      color: var(--text-bright);
-      width: 34px;
-      height: 31px;
-      padding: 0;
-      border-radius: 8px;
-      display: flex;
+      color: var(--text-muted);
+      width: 30px;
+      height: 29px;
+      border-radius: 7px;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.88rem;
+      font-size: 0.78rem;
       cursor: pointer;
-      user-select: none;
-      transition: all 0.15s ease;
     }
-    .btn-icon-toggle.active-tool { color: var(--primary); background: #1c2128; border-color: #388bfd88; }
+    .btn-icon:hover, .btn-icon.active-tool { color: var(--text-bright); border-color: var(--border-strong); background: var(--surface-active); }
 
-    /* KHUNG DANH SÁCH KÊNH */
+    /* DANH SÁCH THẺ KÊNH */
     #swipeWrapper { width: 100%; overflow: hidden; position: relative; touch-action: pan-y; }
     #appContainer {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       width: 100%;
-      min-height: 240px;
+      min-height: 220px;
       will-change: transform, opacity;
     }
-    #appContainer.is-snapping { transition: transform 0.24s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.24s ease; }
+    #appContainer.is-snapping { transition: transform 0.22s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.22s ease; }
 
     @media (min-width: 820px) {
       #appContainer { display: grid; grid-template-columns: repeat(2, 1fr); align-items: start; }
@@ -319,310 +399,424 @@
       #appContainer { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; }
     }
 
-    /* THẺ KÊNH */
+    /* THẺ KÊNH ĐƠN SẮC — CHỈ SÁNG PHẦN VIEW & KÊNH NỔ */
     .card {
-      background: var(--card-bg);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 12px;
-      transition: border-color 0.2s ease;
+      padding: 11px 12px;
       width: 100%;
+      transition: border-color 0.15s ease;
     }
-    .card.card-spike { border-color: rgba(248, 81, 73, 0.65); box-shadow: 0 0 14px rgba(248, 81, 73, 0.12); }
-    .card.card-revived { border-color: rgba(240, 136, 62, 0.5); }
-    .card.card-unavailable { opacity: 0.68; border-style: dashed; border-color: rgba(210, 153, 34, 0.5); }
-
-    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
-    .ch-title-wrap { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
-    .toggle-icon { font-size: 0.68rem; color: var(--subtext); transition: transform 0.2s ease; flex-shrink: 0; }
-    .ch-title { font-size: 0.92rem; font-weight: 700; color: var(--text-bright); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .quick-links { display: inline-flex; gap: 4px; align-items: center; flex-shrink: 0; }
-    .btn-ext-link {
-      background: #21262d;
-      border: 1px solid var(--border);
-      color: var(--text);
-      text-decoration: none;
-      font-size: 0.63rem;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 4px;
-      white-space: nowrap;
+    .card:hover { border-color: #2b2d36; }
+    .card.card-hot {
+      border-color: var(--signal-hot-border);
+      box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.08);
     }
-    .btn-ext-link:hover { border-color: var(--primary); color: var(--primary); }
-    .btn-ext-studio { color: #ff7b72; border-color: rgba(248, 81, 73, 0.35); }
-    .btn-ext-studio:hover { border-color: var(--danger); color: #ffa198; }
+    .card.card-quiet .ch-title { color: var(--text-sub); }
+    .card.card-unavailable { border-style: dashed; opacity: 0.65; }
 
-    .channel-group-selector {
-      background: #21262d;
-      border: 1px solid var(--border);
-      color: var(--subtext);
-      font-size: 0.64rem;
-      font-weight: 600;
-      padding: 2px 4px;
-      border-radius: 4px;
-      outline: none;
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
       cursor: pointer;
-      max-width: 84px;
+      user-select: none;
+    }
+    .ch-title-wrap { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+    .rank-num { font-size: 0.74rem; color: var(--text-muted); font-weight: 500; flex-shrink: 0; }
+    .ch-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-bright);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.3;
     }
 
+    .head-links { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .link-subtle {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.67rem;
+      font-weight: 500;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+    .link-subtle:hover { color: var(--text-bright); background: var(--surface-active); }
+
+    /* DÒNG META PHỤ + GHI CHÚ MAIL QUẢN LÝ */
+    .card-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 0.67rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .meta-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .email-note-btn {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      font-size: 0.65rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      max-width: 185px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .email-note-btn.empty {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-zero);
+      padding: 1px 2px;
+    }
+    .email-note-btn:hover { color: var(--text-bright); border-color: var(--border-strong); background: var(--surface-active); }
+
+    .group-select-minimal {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.65rem;
+      cursor: pointer;
+      outline: none;
+      max-width: 90px;
+      text-align: right;
+    }
+    .group-select-minimal:hover { color: var(--text-main); }
+    .group-select-minimal option { background: var(--surface); color: var(--text-main); }
+
+    .alert-pill {
+      background: var(--signal-hot-bg);
+      color: var(--signal-hot);
+      border: 1px solid var(--signal-hot-border);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    /* PRIVACY BLUR (ẨN CẢ TÊN KÊNH, TÊN VIDEO VÀ MAIL CHÍNH) */
     body.privacy-mode .ch-title-text,
-    body.privacy-mode .radar-ch-tag { filter: blur(7px); user-select: none; pointer-events: none; }
+    body.privacy-mode .email-note-text,
+    body.privacy-mode .radar-ch-link { filter: blur(6px); user-select: none; pointer-events: none; }
     body.privacy-mode .v-title,
     body.privacy-mode .radar-v-title { filter: blur(6px); user-select: none; pointer-events: none; }
 
-    .badges-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
-    .badge { padding: 2px 6px; border-radius: 4px; font-size: 0.64rem; font-weight: 600; }
-    .badge-gray { background: #21262d; color: var(--subtext); }
-    .badge-velocity { background: rgba(63, 185, 80, 0.14); color: var(--accent); border: 1px solid rgba(63, 185, 80, 0.35); }
-    .badge-spike { background: #ffebe9; color: #cf222e; border: 1px solid #ff8182; animation: blink 1.5s infinite; }
-    .badge-revived { background: rgba(240, 136, 62, 0.15); color: #ffa657; border: 1px solid rgba(240, 136, 62, 0.4); }
-    .badge-dead { background: rgba(210, 153, 34, 0.18); color: var(--warning); border: 1px solid rgba(210, 153, 34, 0.5); }
-    @keyframes blink { 50% { opacity: 0.65; } }
-
-    .collapsed-summary { display: none; font-family: monospace; font-size: 0.73rem; font-weight: 700; color: var(--accent); margin-left: auto; padding-right: 4px; white-space: nowrap; }
+    /* CHẾ ĐỘ THU GỌN THẺ */
+    .collapsed-metric { display: none; font-size: 0.78rem; font-weight: 700; margin-left: auto; padding-right: 4px; white-space: nowrap; }
     .card.is-collapsed { padding: 8px 12px; }
-    .card.is-collapsed .toggle-icon { transform: rotate(-90deg); }
-    .card.is-collapsed .collapsed-summary { display: inline-block; }
+    .card.is-collapsed .collapsed-metric { display: inline-block; }
     .card.is-collapsed .card-body,
     .card.is-collapsed .video-drawer,
-    .card.is-collapsed .badges-row { display: none !important; }
+    .card.is-collapsed .card-meta-row { display: none !important; }
 
-    .unavailable-banner {
+    /* KHỐI SỐ LIỆU CHÍNH (2 CỘT SẠCH — KHÔNG CHIA LUỒNG RỐI MẮT) */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .metric-box {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 78px;
+    }
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .m-label { font-size: 0.6rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+    .m-sub { font-size: 0.65rem; color: var(--text-muted); }
+    .m-sub b { color: var(--text-sub); font-weight: 600; }
+
+    /* CON SỐ VIEW: 0 THÌ TỐI CHÌM, CÓ VIEW THÌ SÁNG RÕ */
+    .v-num-hero { font-size: 1.08rem; font-weight: 750; line-height: 1.1; color: var(--text-zero); }
+    .v-num-hero.active-24 { color: var(--text-bright); }
+    .v-num-hero.active-60 { color: var(--signal-live); }
+    .v-num-hero.active-hot { color: var(--signal-hot); }
+
+    /* BIỂU ĐỒ 48 GIỜ ĐƠN SẮC */
+    .bars-48 {
+      display: flex;
+      align-items: flex-end;
+      gap: 1.5px;
+      height: 32px;
+      width: 100%;
+      margin-top: 7px;
+    }
+    .bar-48-col { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+    .bar-48-fill { width: 100%; background: #4a505e; border-radius: 1px 1px 0 0; min-height: 1px; }
+    .bar-48-fill.is-zero { background: #1a1b20; height: 1px !important; }
+    .bar-48-fill.is-recent { background: #9ca3af; }
+    .bar-48-col:hover .bar-48-fill { background: var(--text-bright); }
+
+    /* BIỂU ĐỒ 4 CỘT 15 PHÚT */
+    .bars-4 {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 32px;
+      width: 100%;
+      margin-top: 7px;
+    }
+    .bar-4-col { display: flex; flex-direction: column; align-items: center; flex: 1; height: 100%; justify-content: flex-end; }
+    .bar-4-track { width: 100%; height: 21px; display: flex; align-items: flex-end; border-bottom: 1px solid #1b1c22; }
+    .bar-4-fill { width: 100%; background: #525866; border-radius: 1.5px 1.5px 0 0; min-height: 0; }
+    .bar-4-fill.is-latest { background: var(--signal-live); }
+    .bar-4-val { font-size: 0.54rem; color: var(--text-zero); margin-top: 2px; line-height: 1; }
+    .bar-4-val.has-v { color: var(--text-sub); font-weight: 600; }
+    .bar-4-val.has-v-latest { color: var(--signal-live); font-weight: 700; }
+
+    /* DẢI DÀI HẠN PHÍA DƯỚI THẺ */
+    .longterm-row {
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid #191a20;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .lt-cell { display: flex; flex-direction: column; }
+    .lt-lbl { font-size: 0.56rem; color: var(--text-muted); font-weight: 500; }
+    .lt-num { font-size: 0.72rem; color: var(--text-zero); font-weight: 600; margin-top: 1px; }
+    .lt-num.has-v { color: var(--text-sub); }
+    .lt-num.total-v { color: var(--text-muted); font-weight: 500; }
+
+    .unavailable-box {
       margin-top: 8px;
       padding: 8px 10px;
-      background: rgba(210, 153, 34, 0.1);
-      border: 1px solid rgba(210, 153, 34, 0.35);
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
       border-radius: 6px;
       font-size: 0.7rem;
-      color: var(--warning);
+      color: var(--text-sub);
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
 
-    .stream-header { font-size: 0.58rem; color: var(--subtext); font-weight: 700; text-transform: uppercase; margin-top: 8px; margin-bottom: 4px; letter-spacing: 0.4px; display: flex; justify-content: space-between; }
-    .stream1-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-
-    .box-stream1 { background: var(--card-sub); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; justify-content: space-between; min-height: 82px; }
-    .box-header-metric { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
-    .metric-label { font-size: 0.61rem; color: var(--subtext); font-weight: 700; text-transform: uppercase; }
-    .metric-val-main { font-size: 1.02rem; font-weight: 800; line-height: 1.1; font-family: monospace; }
-
-    .bars-container-48 { display: flex; align-items: flex-end; gap: 1.5px; height: 38px; width: 100%; margin-top: 6px; background: rgba(255,255,255,0.02); border-radius: 3px; padding: 2px 1px; }
-    .bar-col-48 { flex: 1; height: 100%; display: flex; align-items: flex-end; }
-    .bar-fill-48 { width: 100%; background: #265999; border-radius: 1px 1px 0 0; min-height: 2px; transition: height 0.3s ease; }
-    .bar-fill-48.bar-zero { background: rgba(255,255,255,0.06); }
-    .bar-col-48:hover .bar-fill-48 { background: var(--primary); }
-
-    .bars-container-4 { display: flex; align-items: flex-end; gap: 4px; height: 38px; width: 100%; margin-top: 6px; }
-    .bar-col-4 { display: flex; flex-direction: column; align-items: center; flex: 1; height: 100%; justify-content: flex-end; }
-    .bar-track-4 { width: 100%; height: 26px; background: rgba(255,255,255,0.04); border-radius: 3px 3px 0 0; display: flex; align-items: flex-end; }
-    .bar-fill-4 { width: 100%; border-radius: 2px 2px 0 0; transition: height 0.35s ease; min-height: 2px; }
-    .bar-val-4 { font-size: 0.52rem; font-weight: 700; margin-top: 2px; line-height: 1; white-space: nowrap; font-family: monospace; }
-
-    .stream2-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
-    .stat-box-catalog { background: var(--card-sub); border: 1px dashed var(--border); border-radius: 6px; padding: 5px 8px; text-align: center; }
-    .stat-label-catalog { font-size: 0.58rem; color: var(--orange); font-weight: 700; text-transform: uppercase; }
-    .stat-val-catalog { font-size: 0.92rem; font-weight: 800; margin-top: 2px; color: var(--text-bright); font-family: monospace; }
-
-    .longterm-strip { margin-top: 6px; background: var(--card-sub); border: 1px solid var(--border); border-radius: 6px; padding: 5px 6px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center; }
-    .lt-item { display: flex; flex-direction: column; }
-    .lt-label { font-size: 0.57rem; color: var(--subtext); font-weight: 600; }
-    .lt-val { font-size: 0.75rem; font-weight: 700; color: var(--text-bright); margin-top: 1px; font-family: monospace; }
-
-    /* NGĂN CHI TIẾT VIDEO */
+    /* NGĂN VIDEO CHI TIẾT */
     .video-drawer { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; display: none; }
     .video-drawer.open { display: block; }
-    .drawer-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
-    .v-tabs-group { display: flex; gap: 3px; background: var(--card-sub); padding: 2px; border-radius: 6px; border: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
-    .v-tabs-group::-webkit-scrollbar { display: none; }
-    .btn-v-tab { background: transparent; border: none; color: var(--subtext); padding: 4px 7px; font-size: 0.64rem; font-weight: 700; border-radius: 4px; cursor: pointer; white-space: nowrap; }
-    .btn-v-tab.active { background: #21262d; color: var(--text-bright); }
-    .btn-v-tab.tab-orange.active { background: rgba(240, 136, 62, 0.2); color: var(--orange); }
+    .drawer-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .mini-tabs { display: flex; gap: 2px; background: var(--surface-sub); padding: 2px; border-radius: 6px; border: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+    .mini-tabs::-webkit-scrollbar { display: none; }
+    .btn-mini-tab { background: transparent; border: none; color: var(--text-muted); padding: 3px 7px; font-size: 0.64rem; font-weight: 500; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+    .btn-mini-tab.active { background: var(--surface-active); color: var(--text-bright); font-weight: 600; }
 
-    .btn-delete-channel { background: rgba(248, 81, 73, 0.1); border: 1px solid var(--danger); color: var(--danger); font-size: 0.64rem; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-weight: 600; }
-    .btn-delete-channel:hover { background: var(--danger); color: #fff; }
+    .btn-del-subtle {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.64rem;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn-del-subtle:hover { border-color: var(--danger); color: var(--danger); }
 
-    .v-scroll-area { max-height: 360px; overflow-y: auto; padding-right: 4px; }
-    .v-scroll-area::-webkit-scrollbar { width: 4px; }
-    .v-scroll-area::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+    .v-list { max-height: 320px; overflow-y: auto; padding-right: 2px; }
+    .v-list::-webkit-scrollbar { width: 3px; }
+    .v-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+    .v-row { padding: 6px 0; border-bottom: 1px solid #18191f; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .v-row:last-child { border-bottom: none; }
+    .v-title { color: var(--text-main); font-size: 0.74rem; text-decoration: none; line-height: 1.32; flex: 1; }
+    .v-title:hover { color: var(--text-bright); }
+    .v-stat-col { text-align: right; flex-shrink: 0; font-size: 0.72rem; }
+    .v-delta { font-weight: 700; color: var(--text-bright); }
+    .v-delta.zero { color: var(--text-zero); font-weight: 400; }
+    .v-sub-total { font-size: 0.61rem; color: var(--text-muted); margin-top: 1px; }
 
-    .v-item { padding: 7px 0; border-bottom: 1px solid #21262d; }
-    .v-item:last-child { border-bottom: none; }
-    .v-title-row { display: flex; justify-content: space-between; gap: 6px; }
-    .v-title { color: var(--text-bright); font-size: 0.77rem; text-decoration: none; font-weight: 500; line-height: 1.3; flex: 1; }
-    .v-title:hover { color: var(--primary); }
-    .v-metrics { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 0.67rem; }
-    .v-growth { font-weight: 700; font-family: monospace; }
+    .group-chip-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .group-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 5px; padding: 3px 8px; font-size: 0.7rem; color: var(--text-sub); display: inline-flex; align-items: center; gap: 6px; }
+    .group-chip button { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.7rem; }
+    .group-chip button:hover { color: var(--text-bright); }
 
-    .group-manage-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .group-manage-chip { background: var(--card-sub); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 0.72rem; display: inline-flex; align-items: center; gap: 6px; }
-    .group-manage-chip button { background: none; border: none; color: var(--subtext); cursor: pointer; font-size: 0.72rem; }
-    .group-manage-chip button:hover { color: var(--danger); }
-
-    @media (max-width: 600px) {
-      .overview-strip { grid-template-columns: repeat(2, 1fr); }
-      .search-mini { width: 95px; }
-      .search-mini:focus { width: 130px; }
+    @media (max-width: 560px) {
+      .sum-val { font-size: 0.86rem; }
+      .sum-cell + .sum-cell { padding-left: 7px; }
+      .search-mini { width: 105px; }
+      .search-mini:focus { width: 140px; }
     }
   </style>
 </head>
 <body>
 
   <header>
-    <div class="header-row">
-      <h1><span class="live-dot" id="liveDot"></span> YouTube Views Radar</h1>
+    <div class="header-main">
+      <div class="brand-wrap">
+        <h1><span class="live-dot online" id="liveDot"></span> Views Radar</h1>
+        <div class="sync-meta">
+          <span id="lastUpdatedLabel">--:--</span>
+          <span>·</span>
+          <span id="timerLabel">kế tiếp</span>
+          <span class="countdown-inline mono" id="timer">--:--</span>
+          <span id="channelCountMeta"></span>
+        </div>
+      </div>
       <div class="header-actions">
-        <button class="btn-header btn-scan-now" id="btnScanNow" onclick="triggerManualScan()" title="Gọi GitHub Actions quét lại số liệu mới ngay lập tức">⚡ Quét Ngay</button>
-        <button class="btn-header" onclick="toggleCronPanel()" title="Xem lịch sử chạy Cron & hướng dẫn bật cron-job.org 15 phút">📡 Cron</button>
-        <button class="btn-header" onclick="togglePanel('addChannelBox')">➕ Thêm Kênh</button>
-        <button class="btn-header" id="btnTokenStatus" onclick="configureToken()" title="Cài đặt hoặc đổi GitHub Personal Access Token">🔑 Token</button>
+        <button class="btn-ghost" id="btnScanNow" onclick="triggerManualScan()">Quét ngay</button>
+        <button class="btn-ghost" id="btnAddToggle" onclick="toggleExclusivePanel('addChannelBox')">+ Thêm kênh</button>
+        <button class="btn-ghost" id="btnSettingsToggle" onclick="toggleExclusivePanel('settingsBox')">Cài đặt</button>
       </div>
     </div>
-    <div class="timer-pill">
-      <div class="countdown-box">
-        <span id="timerLabel" style="color:var(--subtext);">Kế tiếp:</span>
-        <span class="countdown" id="timer">--:--</span>
-      </div>
-      <span class="badge badge-gray" id="channelSummary">...</span>
-    </div>
-    <div class="progress-wrap">
+    <div class="progress-hairline">
       <div class="progress-fill" id="progressBar"></div>
-    </div>
-    <div class="meta-sub">
-      <span id="lastUpdatedLabel">Cập nhật: --:--:--</span>
-      <span id="cycleInfoLabel">Chu kỳ chuẩn: 15 phút (:00, :15, :30, :45)</span>
     </div>
   </header>
 
-  <!-- HỘP KIỂM TRA TRẠNG THÁI CRON & HƯỚNG DẪN CRON-JOB.ORG -->
-  <div class="panel-box" id="cronStatusBox">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-      <span style="font-size:0.78rem; font-weight:700; color:var(--text-bright);">📡 Lịch sử chạy GitHub Actions & Trạng thái Cron 15 Phút</span>
-      <div style="display:flex; gap:6px;">
-        <button class="btn-secondary" onclick="loadCronRuns()">🔄 Làm mới</button>
-        <button class="btn-secondary" onclick="togglePanel('cronStatusBox')">Đóng</button>
-      </div>
-    </div>
-    <div id="cronDiagnosisBanner" style="margin-top:8px; font-size:0.72rem; padding:8px 10px; border-radius:6px; background:var(--card-sub); border:1px solid var(--border);">
-      Đang kiểm tra lịch sử chạy...
-    </div>
-    <div id="cronRunsList" style="margin-top:8px; display:flex; flex-direction:column; gap:5px; font-size:0.7rem;"></div>
-    <details style="margin-top:8px; font-size:0.7rem; color:var(--subtext);">
-      <summary style="cursor:pointer; color:var(--primary); font-weight:600;">⚙ Thông số chuẩn để bật lại lịch 15 phút trên cron-job.org (bấm để mở)</summary>
-      <div style="margin-top:6px; background:var(--card-sub); border:1px solid var(--border); border-radius:6px; padding:8px 10px; line-height:1.6;">
-        <div><b>1. URL:</b> <code style="color:var(--text-bright);">https://api.github.com/repos/quanghieu2608/youtube-views-tracker/actions/workflows/track.yml/dispatches</code></div>
-        <div><b>2. Request Method:</b> <code style="color:var(--accent);">POST</code> • <b>Schedule:</b> Mỗi 15 phút (<code>*/15 * * * *</code>)</div>
-        <div><b>3. Headers (3 dòng):</b>
-          <br>• <code>Accept</code> : <code>application/vnd.github+json</code>
-          <br>• <code>Content-Type</code> : <code>application/json</code>
-          <br>• <code>Authorization</code> : <code>Bearer &lt;Mã_GitHub_Token_Của_Bạn&gt;</code>
-        </div>
-        <div><b>4. Request Body:</b> <code style="color:var(--text-bright);">{"ref":"main"}</code></div>
-        <div style="margin-top:4px; color:var(--accent);">💡 Lưu ý: Khi bạn đang mở tab Web này và đã lưu <b>🔑 Token</b>, nếu quá 16 phút chưa có bản quét mới, Web sẽ tự động kích hoạt quét ngầm cho bạn!</div>
-      </div>
-    </details>
-  </div>
-
-  <!-- HỘP THÊM KÊNH (HỖ TRỢ LINK @HANDLE & UC...) -->
+  <!-- HỘP THÊM KÊNH MỚI (CÓ TRƯỜNG MAIL CHÍNH QUẢN LÝ KÊNH) -->
   <div class="panel-box" id="addChannelBox">
-    <div style="font-size:0.76rem; font-weight:700; color:var(--text-bright);">Thêm kênh YouTube mới (hỗ trợ link @TenKenh, link /channel/UC... hoặc mã UC...):</div>
-    <div class="input-group">
-      <input type="text" id="channelInput" class="input-box" placeholder="VD: https://youtube.com/@TenKenh hoặc UC...">
-      <select id="newChannelGroup" class="select-group-box">
-        <option value="">-- Chưa gán nhóm --</option>
+    <div class="panel-title">
+      <span>Thêm kênh theo dõi mới</span>
+      <button class="link-subtle" onclick="toggleExclusivePanel('addChannelBox')">Đóng ✕</button>
+    </div>
+    <div class="form-grid">
+      <input type="text" id="channelInput" class="input-clean" placeholder="Link @TenKenh, /channel/UC... hoặc mã UC...">
+      <input type="text" id="channelEmailInput" class="input-clean" list="existingEmailsList" placeholder="Mail quản lý / ghi chú (VD: mail01@gmail.com)">
+      <datalist id="existingEmailsList"></datalist>
+      <select id="newChannelGroup" class="select-clean">
+        <option value="">Chưa gán nhóm</option>
       </select>
-      <button class="btn-action" id="btnAdd" onclick="submitNewChannel()">Lưu & Quét Luôn</button>
+      <button class="btn-solid" id="btnAdd" onclick="submitNewChannel()">Lưu kênh</button>
     </div>
     <div class="status-msg" id="statusMsg"></div>
   </div>
 
-  <!-- HỘP QUẢN LÝ NHÓM (ĐỔI TÊN / XÓA NHÓM) -->
-  <div class="panel-box" id="manageGroupsBox">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <span style="font-size:0.76rem; font-weight:700; color:var(--text-bright);">Quản lý danh sách nhóm kênh:</span>
-      <button class="btn-secondary" onclick="togglePanel('manageGroupsBox')">Đóng</button>
+  <!-- HỘP CÀI ĐẶT GOM GỌN (TOKEN + NHÓM + LỊCH SỬ CRON) -->
+  <div class="panel-box" id="settingsBox">
+    <div class="panel-title">
+      <span>Cài đặt hệ thống · Nhóm kênh · Lịch sử Cron</span>
+      <button class="link-subtle" onclick="toggleExclusivePanel('settingsBox')">Đóng ✕</button>
     </div>
-    <div class="input-group">
-      <input type="text" id="newGroupInput" class="input-box" placeholder="Nhập tên nhóm mới...">
-      <button class="btn-action" onclick="createGroupFromInput()">➕ Tạo nhóm</button>
+    <div class="settings-grid">
+      <div class="settings-block">
+        <div class="settings-subhead">
+          <span>Kết nối GitHub Token & Nhóm kênh</span>
+          <span id="tokenStateText" style="font-size:0.66rem; color:var(--text-muted);"></span>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <button class="btn-ghost" onclick="configureToken()" style="flex:1;">Cập nhật / Đổi GitHub Token</button>
+          <button class="btn-ghost" id="btnScaleModeText" onclick="toggleScaleMode()">Thang biểu đồ: Riêng</button>
+        </div>
+
+        <div class="settings-subhead" style="margin-top:6px;">
+          <span>Quản lý nhóm (kéo thả tab ở ngoài để đổi thứ tự)</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="newGroupInput" class="input-clean" style="flex:1;" placeholder="Tên nhóm mới...">
+          <button class="btn-solid" onclick="createGroupFromInput()">Tạo</button>
+        </div>
+        <div class="group-chip-list" id="groupManageList"></div>
+      </div>
+
+      <div class="settings-block">
+        <div class="settings-subhead">
+          <span>Trạng thái Cron & Lịch sử chạy GitHub Actions</span>
+          <button class="link-subtle" onclick="loadCronRuns()">Làm mới</button>
+        </div>
+        <div id="cronDiagnosisBanner" style="font-size:0.69rem; color:var(--text-sub); margin-bottom:6px;">Bấm Làm mới để kiểm tra...</div>
+        <div id="cronRunsList" style="display:flex; flex-direction:column; gap:4px; font-size:0.67rem;"></div>
+        <details style="margin-top:8px; font-size:0.67rem; color:var(--text-muted);">
+          <summary style="cursor:pointer; color:var(--text-sub);">Cấu hình chuẩn cho cron-job.org (15 phút/lần)</summary>
+          <div style="margin-top:5px; line-height:1.55; color:var(--text-muted);">
+            <div>URL (POST): <code class="mono" style="color:var(--text-main);">https://api.github.com/repos/quanghieu2608/youtube-views-tracker/actions/workflows/track.yml/dispatches</code></div>
+            <div>Headers: <code>Accept: application/vnd.github+json</code> · <code>Content-Type: application/json</code> · <code>Authorization: Bearer &lt;Token&gt;</code></div>
+            <div>Body: <code class="mono" style="color:var(--text-main);">{"ref":"main"}</code></div>
+          </div>
+        </details>
+      </div>
     </div>
-    <div class="group-manage-list" id="groupManageList"></div>
   </div>
 
-  <!-- DẢI TỔNG QUAN TOÀN HỆ THỐNG / NHÓM ĐANG CHỌN -->
-  <div class="overview-strip">
-    <div class="ov-card">
-      <span class="ov-label">⏱ Tổng 60 Phút</span>
-      <span class="ov-val" id="sum60m" style="color:var(--accent);">+0</span>
+  <!-- TỔNG QUAN 4 CHỈ SỐ TRÊN 1 DẢI DUY NHẤT -->
+  <div class="summary-bar">
+    <div class="sum-cell">
+      <span class="sum-label">60 phút</span>
+      <span class="sum-val mono" id="sum60m">0</span>
     </div>
-    <div class="ov-card">
-      <span class="ov-label">🔥 Tổng 24 Giờ</span>
-      <span class="ov-val" id="sum24h" style="color:var(--primary);">+0</span>
+    <div class="sum-cell">
+      <span class="sum-label">24 giờ</span>
+      <span class="sum-val mono" id="sum24h">0</span>
     </div>
-    <div class="ov-card">
-      <span class="ov-label">📈 Tổng 48 Giờ</span>
-      <span class="ov-val" id="sum48h">+0</span>
+    <div class="sum-cell">
+      <span class="sum-label">48 giờ</span>
+      <span class="sum-val mono" id="sum48h">0</span>
     </div>
-    <div class="ov-card">
-      <span class="ov-label">📅 Tổng 7 Ngày</span>
-      <span class="ov-val" id="sum7d" style="color:var(--purple);">+0</span>
+    <div class="sum-cell">
+      <span class="sum-label">7 ngày</span>
+      <span class="sum-val mono" id="sum7d">0</span>
     </div>
   </div>
 
-  <!-- DẢI LỌC NHANH TÌNH TRẠNG & RADAR VIDEO NỔ -->
-  <div class="quick-status-bar">
-    <button class="status-chip chip-radar" id="btnRadarToggle" onclick="toggleRadarPanel()">🔥 Top Video Đang Nổ (<span id="hotVideoCount">0</span>)</button>
-    <button class="status-chip active" id="st-all" onclick="setStatusFilter('all')">Tất cả trạng thái</button>
-    <button class="status-chip chip-hot" id="st-hot" onclick="setStatusFilter('hot')">🚀 Kênh Nổ / Có Video Cũ Nổ (<span id="countHot">0</span>)</button>
-    <button class="status-chip" id="st-active" onclick="setStatusFilter('active')">🟢 Có View 24H (<span id="countActive24">0</span>)</button>
-    <button class="status-chip chip-dead" id="st-dead" onclick="setStatusFilter('dead')">⚠️ Mất Tín Hiệu (<span id="countDead">0</span>)</button>
+  <!-- DẢI TAB NHÓM + NÚT MỞ RADAR VIDEO -->
+  <div class="nav-row">
+    <div class="group-tabs" id="groupTabsContainer"></div>
+    <button class="btn-radar-pill" id="btnRadarToggle" onclick="toggleRadarPanel()">Top video (<span id="hotVideoCount">0</span>) ▾</button>
   </div>
 
-  <!-- PANEL RADAR TOP VIDEO ĐANG NỔ TOÀN MẠNG LƯỚI -->
+  <!-- PANEL TOP VIDEO ĐANG TĂNG VIEW -->
   <div class="radar-panel" id="radarPanel">
     <div class="radar-header">
-      <div class="radar-title">🔥 Radar Video Đang Tăng View Mạnh Nhất (Theo Nhóm Đang Xem)</div>
-      <div class="v-tabs-group">
-        <button class="btn-v-tab active" id="rad-tab-24h" onclick="switchRadarTab('24h')">🔥 Đỉnh 24H</button>
-        <button class="btn-v-tab" id="rad-tab-60m" onclick="switchRadarTab('60m')">⏱ Nóng 60P</button>
-        <button class="btn-v-tab tab-orange" id="rad-tab-revived" onclick="switchRadarTab('revived')">⚡ Video Cũ Nổ Lại</button>
+      <div class="radar-title">Video đang kéo view trong nhóm</div>
+      <div class="mini-tabs">
+        <button class="btn-mini-tab active" id="rad-tab-24h" onclick="switchRadarTab('24h')">24 giờ</button>
+        <button class="btn-mini-tab" id="rad-tab-60m" onclick="switchRadarTab('60m')">60 phút</button>
+        <button class="btn-mini-tab" id="rad-tab-revived" onclick="switchRadarTab('revived')">Video cũ lên</button>
       </div>
     </div>
     <div class="radar-grid" id="radarGrid"></div>
   </div>
 
-  <!-- DẢI TAB NHÓM KÊNH -->
-  <div class="group-bar-wrap">
-    <div class="group-tabs" id="groupTabsContainer"></div>
-    <button class="btn-group-tool" onclick="togglePanel('manageGroupsBox')" title="Thêm, đổi tên hoặc xóa nhóm">⚙ Nhóm</button>
-  </div>
-
-  <!-- BỘ SẮP XẾP THỜI GIAN & CÔNG CỤ -->
-  <div class="controls-wrapper">
-    <div class="controls" id="sortTabsBar">
-      <button class="btn-tab" data-sort="24h" onclick="changeSort('24h', this)">🔥 24H</button>
-      <button class="btn-tab active" data-sort="60m" onclick="changeSort('60m', this)">⏱ 60P</button>
-      <button class="btn-tab" data-sort="30m" onclick="changeSort('30m', this)">⚡ 30P</button>
-      <button class="btn-tab" data-sort="48h" onclick="changeSort('48h', this)">📈 48H</button>
-      <button class="btn-tab" data-sort="d_7" onclick="changeSort('d_7', this)">📅 7N</button>
-      <button class="btn-tab" data-sort="d_30" onclick="changeSort('d_30', this)">📅 30N</button>
-      <button class="btn-tab" data-sort="d_90" onclick="changeSort('d_90', this)">📅 90N</button>
-      <button class="btn-tab" data-sort="total" onclick="changeSort('total', this)">Toàn bộ</button>
+  <!-- THANH SẮP XẾP & LỌC TỐI GIẢN -->
+  <div class="toolbar-row">
+    <div class="sort-bar" id="sortTabsBar">
+      <button class="btn-sort" data-sort="24h" onclick="changeSort('24h', this)">24H</button>
+      <button class="btn-sort" data-sort="60m" onclick="changeSort('60m', this)">60P</button>
+      <button class="btn-sort" data-sort="30m" onclick="changeSort('30m', this)">30P</button>
+      <button class="btn-sort" data-sort="48h" onclick="changeSort('48h', this)">48H</button>
+      <button class="btn-sort" data-sort="d_7" onclick="changeSort('d_7', this)">7N</button>
+      <button class="btn-sort" data-sort="d_30" onclick="changeSort('d_30', this)">30N</button>
+      <button class="btn-sort" data-sort="d_90" onclick="changeSort('d_90', this)">90N</button>
+      <button class="btn-sort" data-sort="total" onclick="changeSort('total', this)">Tổng</button>
     </div>
-    <div class="action-tools">
-      <input type="text" id="searchInput" class="search-mini" placeholder="🔍 Tìm kênh..." oninput="render()">
-      <button class="btn-icon-toggle" id="btnScaleToggle" onclick="toggleScaleMode()" title="Đổi thang đo biểu đồ: Theo từng kênh (dễ nhìn xu hướng) / Toàn cục">📊</button>
-      <button class="btn-icon-toggle" id="btnEyeToggle" onclick="togglePrivacyMode()" title="Ẩn/Hiện tên kênh & video">👁</button>
-      <button class="btn-icon-toggle" id="btnFoldToggle" onclick="toggleAllCards()" title="Thu gọn / Mở rộng toàn bộ">▲</button>
+
+    <div class="tools-right">
+      <button class="filter-pill" id="btnFilterActive" onclick="cycleQuickFilter()" title="Lọc nhanh kênh đang có view hoặc kênh nổ">Tất cả kênh</button>
+      <button class="filter-pill dead-alert" id="btnFilterDead" style="display:none;" onclick="toggleDeadFilter()">Lỗi (0)</button>
+      <input type="text" id="searchInput" class="search-mini" placeholder="Tìm kênh, mail..." oninput="render()">
+      <button class="btn-icon" id="btnEyeToggle" onclick="togglePrivacyMode()" title="Làm mờ tên kênh, mail quản lý và tên video">👁</button>
+      <button class="btn-icon" id="btnFoldToggle" onclick="toggleAllCards()" title="Thu gọn / Mở rộng thẻ">▲</button>
     </div>
   </div>
 
-  <!-- DANH SÁCH THẺ KÊNH -->
+  <!-- KHUNG DANH SÁCH KÊNH -->
   <div id="swipeWrapper">
-    <div id="appContainer">Đang tải dữ liệu...</div>
+    <div id="appContainer" style="color:var(--text-muted); font-size:0.8rem;">Đang tải dữ liệu...</div>
   </div>
 
   <script>
@@ -633,7 +827,7 @@
 
     let db = null;
     let sortMode = localStorage.getItem('yt_sort_mode') || '24h';
-    let statusFilter = 'all';
+    let statusFilter = 'all'; // 'all' | 'active' | 'hot' | 'dead'
     let radarTab = '24h';
     let useGlobalScale = localStorage.getItem('yt_global_scale') === 'true';
 
@@ -651,10 +845,27 @@
     let groupData = {
       order: ["ALL", "__NONE__", "Podcast", "Kênh Chính"],
       groups: ["Podcast", "Kênh Chính"],
-      channel_map: {}
+      channel_map: {},
+      channel_emails: {}
     };
     let selectedGroup = "ALL";
     let ghWriteQueue = Promise.resolve();
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str.toString().replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        "'": '&#39;',
+        '"': '&quot;'
+      }[tag]));
+    }
+
+    function fmtPlus(val) {
+      const n = Number(val || 0);
+      return n > 0 ? `+${n.toLocaleString()}` : '0';
+    }
 
     function decodeBase64UTF8(b64) {
       const binStr = atob((b64 || '').replace(/\s/g, ''));
@@ -728,7 +939,6 @@
           }
 
           if (putRes.status === 409 && attempt < 3) {
-            // Đụng commit song song hoặc độ trễ SHA => đợi ngắn rồi đọc lại SHA mới nhất
             await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
             continue;
           }
@@ -743,41 +953,19 @@
       return job;
     }
 
-    function escapeHTML(str) {
-      if (!str) return '';
-      return str.toString().replace(/[&<>'"]/g, tag => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        "'": '&#39;',
-        '"': '&quot;'
-      }[tag]));
-    }
-
-    function formatRelativeTime(isoStr) {
-      if (!isoStr) return '';
-      const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000));
-      if (diffSec < 60) return 'vừa xong';
-      const mins = Math.floor(diffSec / 60);
-      if (mins < 60) return `${mins} phút trước`;
-      const hrs = Math.floor(mins / 60);
-      const remM = mins % 60;
-      return remM > 0 ? `${hrs}h${remM}p trước` : `${hrs} giờ trước`;
-    }
-
-    /* --- QUẢN LÝ GITHUB TOKEN AN TOÀN --- */
+    /* --- TOKEN & CÀI ĐẶT --- */
     function updateTokenBadge() {
-      const btn = document.getElementById('btnTokenStatus');
-      if (!btn) return;
-      const hasToken = !!localStorage.getItem('gh_token');
-      btn.classList.toggle('token-ok', hasToken);
-      btn.innerText = hasToken ? '🔑 Đã lưu' : '🔑 Token';
+      const el = document.getElementById('tokenStateText');
+      if (!el) return;
+      const tok = localStorage.getItem('gh_token');
+      el.textContent = tok ? `Đã lưu (${tok.slice(0, 6)}...)` : 'Chưa lưu Token';
+      el.style.color = tok ? 'var(--signal-live)' : 'var(--text-muted)';
     }
 
     function getStoredToken(forcePrompt = false) {
       let token = localStorage.getItem('gh_token');
       if (!token || forcePrompt) {
-        const currentHint = token ? `Hiện đang lưu: ${token.slice(0, 7)}... (Bỏ trống nếu muốn xóa Token)` : '';
+        const currentHint = token ? `Hiện đang lưu: ${token.slice(0, 7)}... (Xóa trắng để gỡ Token)` : '';
         const input = prompt(`Dán GitHub Personal Access Token (quyền repo + workflow):\n${currentHint}`, token || '');
         if (input === null) return token;
         const clean = input.trim();
@@ -799,7 +987,7 @@
 
     function handleAuthFailure(status) {
       if (status === 401 || status === 403) {
-        const retry = confirm('GitHub Token hiện tại bị từ chối (hết hạn hoặc thiếu quyền repo/workflow). Bạn có muốn nhập lại Token mới ngay không?');
+        const retry = confirm('GitHub Token bị từ chối (hết hạn hoặc thiếu quyền). Nhập lại Token mới ngay?');
         if (retry) {
           localStorage.removeItem('gh_token');
           updateTokenBadge();
@@ -808,22 +996,51 @@
       }
     }
 
-    /* --- ĐỒNG BỘ GROUPS.JSON TUẦN TỰ (CHỐNG LỖI 409 CONFLICT) --- */
+    function toggleExclusivePanel(panelId) {
+      ['addChannelBox', 'settingsBox'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (id === panelId) {
+          const isOpen = el.classList.toggle('active');
+          if (id === 'settingsBox' && isOpen) loadCronRuns();
+        } else {
+          el.classList.remove('active');
+        }
+      });
+      document.getElementById('btnAddToggle')?.classList.toggle('active', document.getElementById('addChannelBox')?.classList.contains('active'));
+      document.getElementById('btnSettingsToggle')?.classList.toggle('active', document.getElementById('settingsBox')?.classList.contains('active'));
+    }
+
+    /* --- ĐỒNG BỘ GROUPS.JSON (BAO GỒM CẢ GHI CHÚ MAIL QUẢN LÝ KÊNH) --- */
+    function normalizeGroupData(raw) {
+      const g = raw && typeof raw === 'object' ? raw : {};
+      if (!Array.isArray(g.groups)) g.groups = [];
+      if (!Array.isArray(g.order) || !g.order.length) g.order = ['ALL', '__NONE__', ...g.groups];
+      if (!g.order.includes('ALL')) g.order.unshift('ALL');
+      if (!g.order.includes('__NONE__')) g.order.push('__NONE__');
+      if (!g.channel_map || typeof g.channel_map !== 'object') g.channel_map = {};
+      if (!g.channel_emails || typeof g.channel_emails !== 'object') g.channel_emails = {};
+      return g;
+    }
+
+    function refreshEmailSuggestions() {
+      const dl = document.getElementById('existingEmailsList');
+      if (!dl) return;
+      const emails = Array.from(new Set(Object.values(groupData.channel_emails || {}).map(v => (v || '').trim()).filter(Boolean)));
+      dl.innerHTML = emails.map(em => `<option value="${escapeHTML(em)}">`).join('');
+    }
+
     async function loadRemoteGroups() {
       try {
         const res = await fetch('groups.json?t=' + Date.now(), { cache: 'no-store' });
         if (res.ok) {
           const remoteData = await res.json();
           if (remoteData && Array.isArray(remoteData.groups)) {
-            groupData = remoteData;
-            if (!Array.isArray(groupData.order) || !groupData.order.length) {
-              groupData.order = ['ALL', '__NONE__', ...groupData.groups];
-            }
-            if (!groupData.order.includes('ALL')) groupData.order.unshift('ALL');
-            if (!groupData.order.includes('__NONE__')) groupData.order.push('__NONE__');
+            groupData = normalizeGroupData(remoteData);
             localStorage.setItem('cached_groups', JSON.stringify(groupData));
             const savedTab = sessionStorage.getItem('yt_selected_group');
             selectedGroup = (savedTab && groupData.order.includes(savedTab)) ? savedTab : (groupData.order[0] || 'ALL');
+            refreshEmailSuggestions();
             renderGroupTabs();
             renderGroupManageList();
             render();
@@ -834,12 +1051,13 @@
 
       try {
         const cached = JSON.parse(localStorage.getItem('cached_groups'));
-        if (cached && Array.isArray(cached.groups)) {
-          groupData = cached;
+        if (cached) {
+          groupData = normalizeGroupData(cached);
           selectedGroup = (groupData.order && groupData.order[0]) || 'ALL';
         }
       } catch (e) {}
 
+      refreshEmailSuggestions();
       renderGroupTabs();
       renderGroupManageList();
       render();
@@ -847,6 +1065,7 @@
 
     function saveGroupsToGitHub() {
       localStorage.setItem('cached_groups', JSON.stringify(groupData));
+      refreshEmailSuggestions();
       const token = localStorage.getItem('gh_token');
       if (!token) return Promise.resolve();
       const snapshotStr = JSON.stringify(groupData, null, 2) + '\n';
@@ -854,7 +1073,7 @@
       return enqueueGitHubFileUpdate(
         'groups.json',
         () => snapshotStr,
-        'Update groups.json via Web App [skip ci]',
+        'Update groups & channel notes via Web App [skip ci]',
         token
       ).catch(err => {
         console.error('Lỗi đồng bộ groups.json:', err);
@@ -863,12 +1082,26 @@
 
     function setChannelGroup(chId, groupName) {
       if (!groupData.channel_map) groupData.channel_map = {};
-      if (!groupName) {
-        delete groupData.channel_map[chId];
-      } else {
-        groupData.channel_map[chId] = groupName;
-      }
+      if (!groupName) delete groupData.channel_map[chId];
+      else groupData.channel_map[chId] = groupName;
       renderGroupTabs();
+      render();
+      saveGroupsToGitHub();
+    }
+
+    function editChannelEmail(chId, chTitle) {
+      const token = getStoredToken();
+      if (!token) return;
+      if (!groupData.channel_emails) groupData.channel_emails = {};
+      const currentVal = groupData.channel_emails[chId] || '';
+      const nextVal = prompt(`Mail chính quản lý / ghi chú cho kênh "${chTitle}":\n(Để trống nếu muốn xóa ghi chú)`, currentVal);
+      if (nextVal === null) return;
+      const clean = nextVal.trim();
+      if (clean) {
+        groupData.channel_emails[chId] = clean;
+      } else {
+        delete groupData.channel_emails[chId];
+      }
       render();
       saveGroupsToGitHub();
     }
@@ -877,11 +1110,7 @@
       const inp = document.getElementById('newGroupInput');
       if (!inp) return;
       const cleanName = inp.value.trim();
-      if (!cleanName) return;
-      if (cleanName === 'ALL' || cleanName === '__NONE__') {
-        alert('Tên nhóm không hợp lệ!');
-        return;
-      }
+      if (!cleanName || cleanName === 'ALL' || cleanName === '__NONE__') return;
       if (!groupData.groups.includes(cleanName)) {
         groupData.groups.push(cleanName);
         groupData.order.push(cleanName);
@@ -900,16 +1129,11 @@
       const nextName = prompt(`Đổi tên nhóm "${oldName}" thành:`, oldName);
       if (!nextName || !nextName.trim() || nextName.trim() === oldName) return;
       const clean = nextName.trim();
-      if (groupData.groups.includes(clean)) {
-        alert('Tên nhóm mới đã tồn tại!');
-        return;
-      }
+      if (groupData.groups.includes(clean)) return alert('Tên nhóm đã tồn tại!');
       groupData.groups = groupData.groups.map(g => g === oldName ? clean : g);
       groupData.order = groupData.order.map(k => k === oldName ? clean : k);
       Object.keys(groupData.channel_map || {}).forEach(cid => {
-        if (groupData.channel_map[cid] === oldName) {
-          groupData.channel_map[cid] = clean;
-        }
+        if (groupData.channel_map[cid] === oldName) groupData.channel_map[cid] = clean;
       });
       if (selectedGroup === oldName) selectedGroup = clean;
       renderGroupTabs();
@@ -919,13 +1143,11 @@
     }
 
     function removeGroup(gName) {
-      if (!confirm(`Xóa nhóm "${gName}"? (Các kênh trong nhóm sẽ chuyển về "Chưa nhóm", không bị xóa kênh)`)) return;
+      if (!confirm(`Xóa nhóm "${gName}"? (Các kênh trong nhóm vẫn giữ nguyên, chỉ chuyển về Chưa nhóm)`)) return;
       groupData.groups = groupData.groups.filter(g => g !== gName);
       groupData.order = groupData.order.filter(k => k !== gName);
       Object.keys(groupData.channel_map || {}).forEach(cid => {
-        if (groupData.channel_map[cid] === gName) {
-          delete groupData.channel_map[cid];
-        }
+        if (groupData.channel_map[cid] === gName) delete groupData.channel_map[cid];
       });
       if (selectedGroup === gName) selectedGroup = 'ALL';
       renderGroupTabs();
@@ -939,24 +1161,22 @@
       if (!box) return;
       const groups = groupData.groups || [];
       if (!groups.length) {
-        box.innerHTML = '<span style="font-size:0.72rem; color:var(--subtext);">Chưa có nhóm tùy chỉnh nào.</span>';
+        box.innerHTML = '<span style="font-size:0.68rem; color:var(--text-muted);">Chưa tạo nhóm nào.</span>';
         return;
       }
       box.innerHTML = '';
       groups.forEach(g => {
         const chip = document.createElement('div');
-        chip.className = 'group-manage-chip';
+        chip.className = 'group-chip';
         const nameSpan = document.createElement('span');
-        nameSpan.textContent = `📁 ${g}`;
+        nameSpan.textContent = g;
 
         const btnRen = document.createElement('button');
-        btnRen.textContent = '✎';
-        btnRen.title = 'Đổi tên nhóm';
+        btnRen.textContent = 'Sửa';
         btnRen.onclick = () => renameGroup(g);
 
         const btnDel = document.createElement('button');
         btnDel.textContent = '✕';
-        btnDel.title = 'Xóa nhóm';
         btnDel.onclick = () => removeGroup(g);
 
         chip.append(nameSpan, btnRen, btnDel);
@@ -972,12 +1192,10 @@
       render();
 
       const activeBtn = document.querySelector(`.btn-group-pill[data-group-key="${CSS.escape(groupKey)}"]`);
-      if (activeBtn) {
-        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      }
+      if (activeBtn) activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
 
-    /* --- DẢI TABS NHÓM & KÉO THẢ --- */
+    /* --- TAB NHÓM & KÉO THẢ --- */
     let draggedItemKey = null;
 
     function renderGroupTabs() {
@@ -1000,17 +1218,19 @@
       container.innerHTML = '';
 
       (groupData.order || []).forEach(key => {
+        // Ẩn bớt tab "Chưa nhóm (0)" nếu không có kênh nào chưa phân nhóm để giao diện gọn sạch
+        if (key === '__NONE__' && counts.NONE === 0 && selectedGroup !== '__NONE__') return;
+
         const btn = document.createElement('button');
         btn.className = `btn-group-pill ${selectedGroup === key ? 'active' : ''}`;
         btn.dataset.groupKey = key;
 
-        if (key === 'ALL') {
-          btn.textContent = `Tất cả (${counts.ALL})`;
-        } else if (key === '__NONE__') {
-          btn.textContent = `Chưa nhóm (${counts.NONE})`;
-        } else {
-          btn.textContent = `📁 ${key} (${counts[key] || 0})`;
-        }
+        let nameLabel = key;
+        let countVal = counts[key] || 0;
+        if (key === 'ALL') { nameLabel = 'Tất cả'; countVal = counts.ALL; }
+        else if (key === '__NONE__') { nameLabel = 'Chưa nhóm'; countVal = counts.NONE; }
+
+        btn.innerHTML = `${escapeHTML(nameLabel)}<span class="pill-count">${countVal}</span>`;
 
         btn.draggable = true;
         btn.addEventListener('dragstart', (e) => {
@@ -1018,26 +1238,19 @@
           btn.classList.add('dragging');
           e.dataTransfer.effectAllowed = 'move';
         });
-
         btn.addEventListener('dragend', () => {
           btn.classList.remove('dragging');
           document.querySelectorAll('.btn-group-pill').forEach(el => el.classList.remove('drag-over'));
         });
-
         btn.addEventListener('dragover', (e) => {
           e.preventDefault();
-          e.dataTransfer.dropEffect = 'move';
           btn.classList.add('drag-over');
         });
-
         btn.addEventListener('dragleave', () => btn.classList.remove('drag-over'));
-
         btn.addEventListener('drop', (e) => {
           e.preventDefault();
           btn.classList.remove('drag-over');
-          if (draggedItemKey && draggedItemKey !== key) {
-            reorderGroups(draggedItemKey, key);
-          }
+          if (draggedItemKey && draggedItemKey !== key) reorderGroups(draggedItemKey, key);
         });
 
         let pressTimer = null;
@@ -1049,20 +1262,16 @@
             isDraggingMobile = true;
             draggedItemKey = key;
             btn.classList.add('touch-active');
-            if (navigator.vibrate) navigator.vibrate(40);
+            if (navigator.vibrate) navigator.vibrate(35);
           }, 230);
         }, { passive: true });
 
         btn.addEventListener('touchmove', (e) => {
-          if (!isDraggingMobile) {
-            clearTimeout(pressTimer);
-            return;
-          }
+          if (!isDraggingMobile) { clearTimeout(pressTimer); return; }
           if (e.cancelable) e.preventDefault();
           const touch = e.touches[0];
           const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
           const targetPill = targetEl ? targetEl.closest('.btn-group-pill') : null;
-
           document.querySelectorAll('.btn-group-pill').forEach(el => el.classList.remove('drag-over'));
           if (targetPill && targetPill !== btn) targetPill.classList.add('drag-over');
         }, { passive: false });
@@ -1073,12 +1282,10 @@
             isDraggingMobile = false;
             suppressNextClick = true;
             btn.classList.remove('touch-active');
-
             const changedTouch = e.changedTouches[0];
             const targetEl = document.elementFromPoint(changedTouch.clientX, changedTouch.clientY);
             const targetPill = targetEl ? targetEl.closest('.btn-group-pill') : null;
             document.querySelectorAll('.btn-group-pill').forEach(el => el.classList.remove('drag-over'));
-
             if (targetPill && targetPill.dataset.groupKey && targetPill.dataset.groupKey !== draggedItemKey) {
               reorderGroups(draggedItemKey, targetPill.dataset.groupKey);
             }
@@ -1086,10 +1293,7 @@
         });
 
         btn.addEventListener('click', () => {
-          if (suppressNextClick) {
-            suppressNextClick = false;
-            return;
-          }
+          if (suppressNextClick) { suppressNextClick = false; return; }
           changeGroupFilter(key);
         });
 
@@ -1097,7 +1301,7 @@
       });
 
       if (selectBox) {
-        let selectHtml = '<option value="">-- Chưa gán nhóm --</option>';
+        let selectHtml = '<option value="">Chưa gán nhóm</option>';
         (groupData.groups || []).forEach(g => {
           selectHtml += `<option value="${escapeHTML(g)}">${escapeHTML(g)}</option>`;
         });
@@ -1117,7 +1321,7 @@
       }
     }
 
-    /* --- RADAR TOP VIDEO ĐANG NỔ --- */
+    /* --- RADAR TOP VIDEO --- */
     function toggleRadarPanel() {
       const panel = document.getElementById('radarPanel');
       const btn = document.getElementById('btnRadarToggle');
@@ -1128,15 +1332,15 @@
 
     function switchRadarTab(tab) {
       radarTab = tab;
-      document.querySelectorAll('#radarPanel .btn-v-tab').forEach(b => b.classList.remove('active'));
-      const activeBtn = document.getElementById(`rad-tab-${tab}`);
-      if (activeBtn) activeBtn.classList.add('active');
+      document.querySelectorAll('#radarPanel .btn-mini-tab').forEach(b => b.classList.remove('active'));
+      document.getElementById(`rad-tab-${tab}`)?.classList.add('active');
       renderRadar();
     }
 
     function renderRadar() {
       const grid = document.getElementById('radarGrid');
       const countEl = document.getElementById('hotVideoCount');
+      const radarBtn = document.getElementById('btnRadarToggle');
       if (!grid || !db || !db.channels) return;
 
       const groupMap = groupData.channel_map || {};
@@ -1149,8 +1353,11 @@
       });
 
       const activeVidIds = new Set();
+      let hasAnySpike = false;
       const items = [];
+
       allowedChannels.forEach(ch => {
+        if (ch.is_spike || ch.has_revived_anomaly) hasAnySpike = true;
         (ch.revived_videos || []).forEach(rv => {
           if ((rv.v_delta_24h || 0) > 0) activeVidIds.add(rv.id);
         });
@@ -1165,8 +1372,7 @@
               title: rv.title,
               views: rv.views || 0,
               metric: rv.v_delta_24h || 0,
-              metricLabel: '24H',
-              color: 'var(--orange)',
+              color: 'var(--signal-hot)',
               chId: ch.id,
               chTitle: ch.title
             });
@@ -1180,8 +1386,7 @@
                 title: v.title,
                 views: v.views || 0,
                 metric: val,
-                metricLabel: radarTab === '60m' ? '60P' : '24H',
-                color: radarTab === '60m' ? 'var(--accent)' : 'var(--primary)',
+                color: radarTab === '60m' ? 'var(--signal-live)' : 'var(--text-bright)',
                 chId: ch.id,
                 chTitle: ch.title
               });
@@ -1192,36 +1397,70 @@
 
       items.sort((a, b) => b.metric - a.metric || b.views - a.views);
       if (countEl) countEl.textContent = activeVidIds.size;
+      if (radarBtn) radarBtn.classList.toggle('has-hot', hasAnySpike);
 
       if (!items.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:16px; font-size:0.75rem; color:var(--subtext);">Chưa có video nào tăng view ở mục này trong nhóm đang chọn.</div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:14px; font-size:0.73rem; color:var(--text-muted);">Không có video tăng view ở mục này.</div>`;
         return;
       }
 
       grid.innerHTML = items.slice(0, 20).map((it, i) => `
         <div class="radar-item">
           <a class="radar-v-title" href="https://youtu.be/${encodeURIComponent(it.id)}" target="_blank" rel="noopener">
-            #${i + 1}. ${escapeHTML(it.title)}
+            ${i + 1}. ${escapeHTML(it.title)}
           </a>
           <div class="radar-meta">
-            <a class="radar-ch-tag" href="https://www.youtube.com/channel/${encodeURIComponent(it.chId)}/videos" target="_blank" rel="noopener">
-              📺 ${escapeHTML(it.chTitle)}
+            <a class="radar-ch-link" href="https://www.youtube.com/channel/${encodeURIComponent(it.chId)}/videos" target="_blank" rel="noopener">
+              ${escapeHTML(it.chTitle)}
             </a>
-            <span style="font-family:monospace; font-weight:800; color:${it.color};">
-              +${it.metric.toLocaleString()} <span style="font-weight:400; color:var(--subtext);">(${it.metricLabel} • Tổng ${it.views.toLocaleString()})</span>
+            <span class="mono" style="font-weight:700; color:${it.color};">
+              +${it.metric.toLocaleString()} <span style="font-weight:400; color:var(--text-muted);">· tổng ${it.views.toLocaleString()}</span>
             </span>
           </div>
         </div>
       `).join('');
     }
 
-    /* --- THU GỌN / LỌC / TÌM KIẾM --- */
-    function getCollapsedChannels() {
-      try {
-        return JSON.parse(localStorage.getItem('collapsed_channels') || '{}');
-      } catch (e) {
-        return {};
+    /* --- BỘ LỌC NHANH & THU GỌN --- */
+    function cycleQuickFilter() {
+      const order = ['all', 'active', 'hot'];
+      const next = order[(order.indexOf(statusFilter) + 1) % order.length];
+      statusFilter = next;
+      updateFilterButtonsUI();
+      render();
+    }
+
+    function toggleDeadFilter() {
+      statusFilter = statusFilter === 'dead' ? 'all' : 'dead';
+      updateFilterButtonsUI();
+      render();
+    }
+
+    function updateFilterButtonsUI(activeCount = 0, hotCount = 0, deadCount = 0) {
+      const btn = document.getElementById('btnFilterActive');
+      const deadBtn = document.getElementById('btnFilterDead');
+      if (btn) {
+        if (statusFilter === 'active') {
+          btn.textContent = `Đang có view (${activeCount})`;
+          btn.classList.add('active');
+        } else if (statusFilter === 'hot') {
+          btn.textContent = `Kênh đang nổ (${hotCount})`;
+          btn.classList.add('active');
+        } else {
+          btn.textContent = 'Tất cả kênh';
+          btn.classList.remove('active');
+        }
       }
+      if (deadBtn) {
+        deadBtn.style.display = deadCount > 0 || statusFilter === 'dead' ? 'inline-block' : 'none';
+        deadBtn.textContent = `Kênh lỗi (${deadCount})`;
+        deadBtn.classList.toggle('active', statusFilter === 'dead');
+      }
+    }
+
+    function getCollapsedChannels() {
+      try { return JSON.parse(localStorage.getItem('collapsed_channels') || '{}'); }
+      catch (e) { return {}; }
     }
 
     function toggleCollapse(chId, event) {
@@ -1237,57 +1476,41 @@
       if (!db || !db.channels) return;
       const collapsedMap = getCollapsedChannels();
       const allIds = Object.keys(db.channels);
-      const currentlyAllFolded = allIds.length > 0 && allIds.every(id => !!collapsedMap[id]);
-      const nextFold = !currentlyAllFolded;
-
+      const nextFold = !(allIds.length > 0 && allIds.every(id => !!collapsedMap[id]));
       const nextMap = {};
       if (nextFold) allIds.forEach(id => nextMap[id] = true);
       localStorage.setItem('collapsed_channels', JSON.stringify(nextMap));
-
       const btn = document.getElementById('btnFoldToggle');
       if (btn) btn.innerText = nextFold ? '▼' : '▲';
-      render();
-    }
-
-    function setStatusFilter(mode) {
-      statusFilter = mode;
-      document.querySelectorAll('.quick-status-bar .status-chip:not(.chip-radar)').forEach(el => el.classList.remove('active'));
-      const btn = document.getElementById(`st-${mode}`);
-      if (btn) btn.classList.add('active');
       render();
     }
 
     function toggleScaleMode() {
       useGlobalScale = !useGlobalScale;
       localStorage.setItem('yt_global_scale', useGlobalScale ? 'true' : 'false');
-      const btn = document.getElementById('btnScaleToggle');
-      if (btn) {
-        btn.classList.toggle('active-tool', useGlobalScale);
-        btn.title = useGlobalScale
-          ? 'Đang dùng thang đo Toàn cục (bấm để chuyển sang thang đo Riêng từng kênh)'
-          : 'Đang dùng thang đo Riêng từng kênh (bấm để so sánh Toàn cục)';
-      }
+      const el = document.getElementById('btnScaleModeText');
+      if (el) el.textContent = useGlobalScale ? 'Thang biểu đồ: Chung' : 'Thang biểu đồ: Riêng';
       render();
     }
 
     function changeSort(mode, btnEl) {
       sortMode = mode;
       localStorage.setItem('yt_sort_mode', mode);
-      document.querySelectorAll('#sortTabsBar .btn-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#sortTabsBar .btn-sort').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
       render();
     }
 
-    /* --- RENDER CHÍNH --- */
+    /* --- RENDER DANH SÁCH KÊNH --- */
     function render() {
       if (!db || !db.channels) return;
       const allChannels = Object.values(db.channels);
       const groupMap = groupData.channel_map || {};
+      const emailMap = groupData.channel_emails || {};
       const existingGroups = groupData.groups || [];
       const collapsedMap = getCollapsedChannels();
       const searchQ = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
 
-      // 1. Lọc theo nhóm
       const groupScoped = allChannels.filter(ch => {
         const assignedGroup = groupMap[ch.id];
         if (selectedGroup === 'ALL') return true;
@@ -1295,15 +1518,11 @@
         return assignedGroup === selectedGroup;
       });
 
-      // Tính tổng toàn nhóm đang chọn (chỉ cộng kênh hoạt động)
       let total60 = 0, total24 = 0, total48 = 0, total7d = 0;
       let hotCount = 0, active24Count = 0, deadCount = 0;
 
       groupScoped.forEach(ch => {
-        if (ch.status === 'unavailable') {
-          deadCount++;
-          return;
-        }
+        if (ch.status === 'unavailable') { deadCount++; return; }
         total60 += ch.v_60m || 0;
         total24 += ch.v_24h || 0;
         total48 += ch.v_48h || 0;
@@ -1312,31 +1531,36 @@
         if ((ch.v_24h || 0) > 0) active24Count++;
       });
 
-      document.getElementById('sum60m').textContent = '+' + total60.toLocaleString();
-      document.getElementById('sum24h').textContent = '+' + total24.toLocaleString();
-      document.getElementById('sum48h').textContent = '+' + total48.toLocaleString();
-      document.getElementById('sum7d').textContent = '+' + total7d.toLocaleString();
-      document.getElementById('countHot').textContent = hotCount;
-      document.getElementById('countActive24').textContent = active24Count;
-      document.getElementById('countDead').textContent = deadCount;
+      const setSumCell = (id, val, isLive = false) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = fmtPlus(val);
+        el.classList.toggle('has-val', val > 0 && !isLive);
+        el.classList.toggle('has-live', val > 0 && isLive);
+      };
+      setSumCell('sum60m', total60, true);
+      setSumCell('sum24h', total24);
+      setSumCell('sum48h', total48);
+      setSumCell('sum7d', total7d);
 
+      updateFilterButtonsUI(active24Count, hotCount, deadCount);
       renderRadar();
 
-      // 2. Lọc theo trạng thái & ô tìm kiếm
       const chList = groupScoped.filter(ch => {
         if (statusFilter === 'hot' && !(ch.is_spike || ch.has_revived_anomaly)) return false;
         if (statusFilter === 'active' && (ch.status === 'unavailable' || (ch.v_24h || 0) <= 0)) return false;
         if (statusFilter === 'dead' && ch.status !== 'unavailable') return false;
         if (searchQ) {
-          const hay = `${ch.title || ''} ${ch.id || ''} ${ch.custom_url || ''}`.toLowerCase();
+          const mailStr = emailMap[ch.id] || '';
+          const hay = `${ch.title || ''} ${ch.id || ''} ${ch.custom_url || ''} ${mailStr}`.toLowerCase();
           if (!hay.includes(searchQ)) return false;
         }
         return true;
       });
 
-      document.getElementById('channelSummary').textContent = `${chList.length} / ${allChannels.length} Kênh`;
+      const metaCount = document.getElementById('channelCountMeta');
+      if (metaCount) metaCount.textContent = `· ${chList.length}/${allChannels.length} kênh`;
 
-      // 3. Sắp xếp: Kênh hoạt động luôn xếp trên kênh mất tín hiệu
       chList.sort((a, b) => {
         const aOk = a.status !== 'unavailable' ? 1 : 0;
         const bOk = b.status !== 'unavailable' ? 1 : 0;
@@ -1355,17 +1579,12 @@
       const container = document.getElementById('appContainer');
       container.innerHTML = '';
 
-      if (chList.length === 0) {
-        container.innerHTML = `
-          <div style="grid-column: 1 / -1; text-align: center; padding: 38px 12px; color: var(--subtext); font-size: 0.84rem;">
-            Không có kênh nào khớp bộ lọc hiện tại.
-          </div>
-        `;
+      if (!chList.length) {
+        container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:36px 12px; color:var(--text-muted); font-size:0.8rem;">Không có kênh nào khớp bộ lọc.</div>`;
         return;
       }
 
-      let globalMax15m = 1;
-      let globalMax48h = 1;
+      let globalMax15m = 1, globalMax48h = 1;
       if (useGlobalScale) {
         chList.forEach(ch => {
           const [c1, c2, c3, c4] = ch.slices_15m || [0, 0, 0, 0];
@@ -1379,190 +1598,178 @@
         const isCollapsed = !!collapsedMap[ch.id];
         const isDead = ch.status === 'unavailable';
         const isDrawerOpen = openDrawersSet.has(ch.id);
+        const isHot = !isDead && (ch.is_spike || ch.has_revived_anomaly);
 
-        const v_48h_pool = ch.v_48h_recent !== undefined ? ch.v_48h_recent : (ch.v_48h || 0);
+        const v24 = ch.v_24h || 0;
+        const v48 = ch.v_48h || 0;
         const [c1, c2, c3, c4] = ch.slices_15m || [0, 0, 0, 0];
-        const v_total_60 = ch.v_60m !== undefined ? ch.v_60m : (c1 + c2 + c3 + c4);
+        const v60 = ch.v_60m !== undefined ? ch.v_60m : (c1 + c2 + c3 + c4);
+        const isQuiet = !isDead && v24 === 0 && v60 === 0;
 
         const max15 = useGlobalScale ? globalMax15m : Math.max(1, c1, c2, c3, c4);
-        const h1 = c1 > 0 ? Math.max(8, (c1 / max15) * 100) : 2;
-        const h2 = c2 > 0 ? Math.max(8, (c2 / max15) * 100) : 2;
-        const h3 = c3 > 0 ? Math.max(8, (c3 / max15) * 100) : 2;
-        const h4 = c4 > 0 ? Math.max(8, (c4 / max15) * 100) : 2;
-        const c4Color = c4 >= c3 ? 'var(--accent)' : 'var(--warning)';
+        const bar15 = (val, isLast = false) => {
+          const h = val > 0 ? Math.max(10, (val / max15) * 100) : 0;
+          const valCls = val > 0 ? (isLast ? 'has-v-latest' : 'has-v') : '';
+          return `
+            <div class="bar-4-col">
+              <div class="bar-4-track">
+                <div class="bar-4-fill ${isLast && val > 0 ? 'is-latest' : ''}" style="height:${h}%;"></div>
+              </div>
+              <span class="bar-4-val mono ${valCls}">${val > 0 ? '+' + val.toLocaleString() : '0'}</span>
+            </div>
+          `;
+        };
 
         let s48 = ch.slices_48h || [];
         if (!s48.length) s48 = new Array(48).fill(0);
         const max48 = useGlobalScale ? globalMax48h : Math.max(1, ...s48);
-
         const bars48Html = s48.map((val, i) => {
-          const barH = val > 0 ? Math.max(6, (val / max48) * 100) : 2;
-          const zeroCls = val === 0 ? 'bar-zero' : '';
-          return `
-            <div class="bar-col-48" title="${48 - i} giờ trước: +${val.toLocaleString()} views">
-              <div class="bar-fill-48 ${zeroCls}" style="height: ${barH}%;"></div>
-            </div>
-          `;
+          const barH = val > 0 ? Math.max(8, (val / max48) * 100) : 0;
+          const cls = val === 0 ? 'is-zero' : (i >= 44 ? 'is-recent' : '');
+          return `<div class="bar-48-col" title="${48 - i}h trước: ${fmtPlus(val)}"><div class="bar-48-fill ${cls}" style="height:${barH}%;"></div></div>`;
         }).join('');
 
-        const v_24h_catalog = ch.v_24h || 0;
-        const v_48h_catalog = ch.v_48h || 0;
         const d7 = ch.v_7d;
         const d30 = ch.v_30d;
         const d90 = ch.v_90d;
-        const d90Label = (ch.d90_days && ch.d90_days < 85) ? `${ch.d90_days}N` : '90N (3T)';
+        const d90Label = (ch.d90_days && ch.d90_days < 85) ? `${ch.d90_days}N` : '90N';
 
         const activeVTab = channelVideoTabState[ch.id] || '24h';
         const safeChTitle = escapeHTML(ch.title || ch.id);
-        const currentAssignedGroup = groupMap[ch.id] || '';
+        const currentGroup = groupMap[ch.id] || '';
+        const ownerEmail = (emailMap[ch.id] || '').trim();
 
-        let groupSelectOptions = `<option value="">📁 Chưa nhóm</option>`;
+        let groupOpts = `<option value="">Chưa nhóm</option>`;
         existingGroups.forEach(g => {
-          const isSel = g === currentAssignedGroup ? 'selected' : '';
-          groupSelectOptions += `<option value="${escapeHTML(g)}" ${isSel}>📁 ${escapeHTML(g)}</option>`;
+          groupOpts += `<option value="${escapeHTML(g)}" ${g === currentGroup ? 'selected' : ''}>${escapeHTML(g)}</option>`;
         });
 
-        let cardExtraCls = '';
-        if (isDead) cardExtraCls = 'card-unavailable';
-        else if (ch.is_spike) cardExtraCls = 'card-spike';
-        else if (ch.has_revived_anomaly) cardExtraCls = 'card-revived';
+        let alertBadgeHtml = '';
+        if (ch.is_spike) {
+          const ratioTxt = ch.velocity_ratio >= 1.5 ? ` ${ch.velocity_ratio}x` : '';
+          alertBadgeHtml = `<span class="alert-pill" title="${escapeHTML(ch.spike_reason || '')}">NỔ VIEW${ratioTxt}</span>`;
+        } else if (ch.has_revived_anomaly) {
+          const revLen = (ch.revived_videos || []).length;
+          alertBadgeHtml = `<span class="alert-pill" title="Video cũ >14 ngày đang kéo view">VIDEO CŨ LÊN${revLen ? ' · ' + revLen : ''}</span>`;
+        }
+
+        const hero24Cls = isHot ? 'active-hot' : (v24 > 0 ? 'active-24' : '');
+        const hero60Cls = v60 > 0 ? 'active-60' : '';
+
+        const collapsedColor = isDead ? 'var(--text-muted)' : (v24 > 0 ? 'var(--text-bright)' : 'var(--text-zero)');
+        const collapsedText = isDead ? 'Mất tín hiệu' : fmtPlus(v24);
 
         const card = document.createElement('div');
-        card.className = `card ${cardExtraCls} ${isCollapsed ? 'is-collapsed' : ''}`;
+        card.className = `card ${isHot ? 'card-hot' : ''} ${isQuiet ? 'card-quiet' : ''} ${isDead ? 'card-unavailable' : ''} ${isCollapsed ? 'is-collapsed' : ''}`;
         card.id = `card-${ch.id}`;
 
         const ytUrl = `https://www.youtube.com/channel/${encodeURIComponent(ch.id)}/videos`;
         const studioUrl = `https://studio.youtube.com/channel/${encodeURIComponent(ch.id)}/analytics`;
 
         card.innerHTML = `
-          <div class="card-top" onclick="toggleCollapse('${ch.id}', event)">
+          <div class="card-head" onclick="toggleCollapse('${ch.id}', event)">
             <div class="ch-title-wrap">
-              <span class="toggle-icon">▼</span>
+              <span class="rank-num mono">${idx + 1}.</span>
               <div class="ch-title" title="${safeChTitle}">
-                #${idx + 1}. <span class="ch-title-text">${safeChTitle}</span>
+                <span class="ch-title-text">${safeChTitle}</span>
               </div>
-              <span class="collapsed-summary">${isDead ? '⚠️ Lỗi' : `+${v_24h_catalog.toLocaleString()} (24H)`}</span>
+              <span class="collapsed-metric mono" style="color:${collapsedColor};">${collapsedText}</span>
             </div>
-            <div class="quick-links" onclick="event.stopPropagation();">
-              <a class="btn-ext-link" href="${ytUrl}" target="_blank" rel="noopener" title="Mở danh sách video công khai trên YouTube">▶ YT</a>
-              <a class="btn-ext-link btn-ext-studio" href="${studioUrl}" target="_blank" rel="noopener" title="Mở thẳng YouTube Studio Analytics của kênh">📊 Studio</a>
-              <select class="channel-group-selector" onchange="setChannelGroup('${ch.id}', this.value)" title="Gán nhóm cho kênh">
-                ${groupSelectOptions}
-              </select>
-              <span style="font-size:0.68rem; color:var(--primary); cursor:pointer; padding:2px 4px; font-weight:600;" onclick="toggleDrawer('${ch.id}')">Video ▾</span>
+            <div class="head-links" onclick="event.stopPropagation();">
+              <a class="link-subtle" href="${ytUrl}" target="_blank" rel="noopener" title="Mở kênh YouTube">YT ↗</a>
+              <a class="link-subtle" href="${studioUrl}" target="_blank" rel="noopener" title="Mở YouTube Studio">Studio ↗</a>
+              <button class="link-subtle" onclick="toggleDrawer('${ch.id}')">Video ▾</button>
             </div>
           </div>
 
-          <div class="badges-row">
-            ${isDead ? `<span class="badge badge-dead">⚠️ MẤT TÍN HIỆU</span>` : ''}
-            ${ch.is_spike ? `<span class="badge badge-spike" title="${escapeHTML(ch.spike_reason || '')}">🔥 ĐANG NỔ VIEW</span>` : ''}
-            ${(!isDead && ch.velocity_ratio >= 1.5) ? `<span class="badge badge-velocity" title="Tốc độ 60P cao gấp ${ch.velocity_ratio} lần trung bình giờ của 24H">🚀 Tốc độ ${ch.velocity_ratio}x</span>` : ''}
-            ${ch.has_revived_anomaly ? `<span class="badge badge-revived" title="View ngoài rổ mới / video cũ >14 ngày: +${(ch.anomaly_diff_24h || 0).toLocaleString()}">⚡ VIDEO CŨ NỔ (${(ch.revived_videos || []).length})</span>` : ''}
-            <span class="badge badge-gray">${(ch.subs || 0).toLocaleString()} Subs</span>
-            <span class="badge badge-gray">${(ch.videos_count || 0).toLocaleString()} Vid</span>
+          <div class="card-meta-row" onclick="event.stopPropagation();">
+            <div class="meta-left">
+              ${alertBadgeHtml}
+              <button class="email-note-btn ${ownerEmail ? '' : 'empty'} btn-email-edit" title="Bấm để sửa Mail quản lý / ghi chú kênh">
+                ${ownerEmail ? `✉ <span class="email-note-text">${escapeHTML(ownerEmail)}</span>` : '+ Gán mail'}
+              </button>
+              <span>${(ch.subs || 0).toLocaleString()} sub · ${(ch.videos_count || 0).toLocaleString()} vid</span>
+            </div>
+            <select class="group-select-minimal" onchange="setChannelGroup('${ch.id}', this.value)" title="Đổi nhóm kênh">
+              ${groupOpts}
+            </select>
           </div>
 
           <div class="card-body">
             ${isDead ? `
-              <div class="unavailable-banner">
-                <span>${escapeHTML(ch.status_note || 'Kênh không phản hồi từ YouTube API.')}</span>
-                <button class="btn-delete-channel btn-del-action" data-chid="${escapeHTML(ch.id)}">🗑 Gỡ kênh</button>
+              <div class="unavailable-box">
+                <span>${escapeHTML(ch.status_note || 'Kênh không phản hồi từ YouTube.')}</span>
+                <button class="btn-del-subtle btn-del-action">Gỡ kênh</button>
               </div>
             ` : `
-              <div class="stream-header">
-                <span>⚡ Luồng 1: Rổ 100 Video Mới Nhất</span>
-                <span>${useGlobalScale ? 'Thang toàn cục' : 'Thang riêng'}</span>
-              </div>
-              <div class="stream1-grid">
-                <div class="box-stream1">
-                  <div class="box-header-metric">
-                    <span class="metric-label">📈 48H Rổ Mới</span>
-                    <span class="metric-val-main" style="color:var(--primary);">+${v_48h_pool.toLocaleString()}</span>
+              <div class="metrics-grid">
+                <div class="metric-box">
+                  <div class="metric-top">
+                    <div>
+                      <div class="m-label">24 giờ</div>
+                      <div class="v-num-hero mono ${hero24Cls}">${fmtPlus(v24)}</div>
+                    </div>
+                    <div class="m-sub mono" title="Tổng 48 giờ qua">48H <b>${fmtPlus(v48)}</b></div>
                   </div>
-                  <div class="bars-container-48">
-                    ${bars48Html}
-                  </div>
+                  <div class="bars-48">${bars48Html}</div>
                 </div>
 
-                <div class="box-stream1">
-                  <div class="box-header-metric">
-                    <span class="metric-label">⏱ 60 Phút</span>
-                    <span class="metric-val-main" style="color:var(--accent);">+${v_total_60.toLocaleString()}</span>
+                <div class="metric-box">
+                  <div class="metric-top">
+                    <div>
+                      <div class="m-label">60 phút</div>
+                      <div class="v-num-hero mono ${hero60Cls}">${fmtPlus(v60)}</div>
+                    </div>
+                    ${ch.v_15m > 0 ? `<div class="m-sub mono">15P <b style="color:var(--signal-live);">+${ch.v_15m.toLocaleString()}</b></div>` : ''}
                   </div>
-                  <div class="bars-container-4">
-                    <div class="bar-col-4" title="45-60 phút trước">
-                      <div class="bar-track-4"><div class="bar-fill-4" style="height:${h1}%; background:#265999;"></div></div>
-                      <span class="bar-val-4" style="color:#58a6ff;">+${c1.toLocaleString()}</span>
-                    </div>
-                    <div class="bar-col-4" title="30-45 phút trước">
-                      <div class="bar-track-4"><div class="bar-fill-4" style="height:${h2}%; background:#388bfd;"></div></div>
-                      <span class="bar-val-4" style="color:#58a6ff;">+${c2.toLocaleString()}</span>
-                    </div>
-                    <div class="bar-col-4" title="15-30 phút trước">
-                      <div class="bar-track-4"><div class="bar-fill-4" style="height:${h3}%; background:#388bfd;"></div></div>
-                      <span class="bar-val-4" style="color:#58a6ff;">+${c3.toLocaleString()}</span>
-                    </div>
-                    <div class="bar-col-4" title="15 phút gần nhất">
-                      <div class="bar-track-4"><div class="bar-fill-4" style="height:${h4}%; background:${c4Color};"></div></div>
-                      <span class="bar-val-4" style="color:${c4Color};">+${c4.toLocaleString()}</span>
-                    </div>
+                  <div class="bars-4">
+                    ${bar15(c1)}${bar15(c2)}${bar15(c3)}${bar15(c4, true)}
                   </div>
-                </div>
-              </div>
-
-              <div class="stream-header" style="margin-top:9px;">
-                <span>📦 Luồng 2: Tổng Toàn Kênh (Gồm Cả Video Cũ)</span>
-              </div>
-              <div class="stream2-grid">
-                <div class="stat-box-catalog">
-                  <div class="stat-label-catalog">🔥 24H Toàn Kênh</div>
-                  <div class="stat-val-catalog">+${v_24h_catalog.toLocaleString()}</div>
-                </div>
-                <div class="stat-box-catalog">
-                  <div class="stat-label-catalog">📈 48H Toàn Kênh</div>
-                  <div class="stat-val-catalog">+${v_48h_catalog.toLocaleString()}</div>
                 </div>
               </div>
             `}
 
-            <div class="longterm-strip">
-              <div class="lt-item">
-                <span class="lt-label">7N</span>
-                <span class="lt-val">${d7 !== undefined && d7 !== null ? '+' + d7.toLocaleString() : '+ -'}</span>
+            <div class="longterm-row mono">
+              <div class="lt-cell">
+                <span class="lt-lbl">7N</span>
+                <span class="lt-num ${(d7 || 0) > 0 ? 'has-v' : ''}">${d7 !== null && d7 !== undefined ? fmtPlus(d7) : '-'}</span>
               </div>
-              <div class="lt-item">
-                <span class="lt-label">30N</span>
-                <span class="lt-val">${d30 !== undefined && d30 !== null ? '+' + d30.toLocaleString() : '+ -'}</span>
+              <div class="lt-cell">
+                <span class="lt-lbl">30N</span>
+                <span class="lt-num ${(d30 || 0) > 0 ? 'has-v' : ''}">${d30 !== null && d30 !== undefined ? fmtPlus(d30) : '-'}</span>
               </div>
-              <div class="lt-item">
-                <span class="lt-label">${d90Label}</span>
-                <span class="lt-val">${d90 !== undefined && d90 !== null ? '+' + d90.toLocaleString() : '+ -'}</span>
+              <div class="lt-cell">
+                <span class="lt-lbl">${d90Label}</span>
+                <span class="lt-num ${(d90 || 0) > 0 ? 'has-v' : ''}">${d90 !== null && d90 !== undefined ? fmtPlus(d90) : '-'}</span>
               </div>
-              <div class="lt-item">
-                <span class="lt-label">TỔNG KÊNH</span>
-                <span class="lt-val">${(ch.total_channel_views || 0).toLocaleString()}</span>
+              <div class="lt-cell">
+                <span class="lt-lbl">Tổng</span>
+                <span class="lt-num total-v">${(ch.total_channel_views || 0).toLocaleString()}</span>
               </div>
             </div>
           </div>
 
           <div class="video-drawer ${isDrawerOpen ? 'open' : ''}" id="box-${ch.id}">
-            <div class="drawer-header-row">
-              <div class="v-tabs-group">
-                <button class="btn-v-tab ${activeVTab === '24h' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', '24h')">🔥 Top 24H</button>
-                <button class="btn-v-tab ${activeVTab === '60m' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', '60m')">⏱ Top 60P</button>
-                <button class="btn-v-tab ${activeVTab === '48h' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', '48h')">📈 Top 48H</button>
-                <button class="btn-v-tab ${activeVTab === 'latest' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', 'latest')">🕒 Mới đăng</button>
-                <button class="btn-v-tab tab-orange ${activeVTab === 'revived' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', 'revived')">
-                  ⚡ Cũ nổ (${(ch.revived_videos || []).length})
-                </button>
+            <div class="drawer-bar">
+              <div class="mini-tabs">
+                <button class="btn-mini-tab ${activeVTab === '24h' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', '24h')">24H</button>
+                <button class="btn-mini-tab ${activeVTab === '60m' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', '60m')">60P</button>
+                <button class="btn-mini-tab ${activeVTab === '48h' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', '48h')">48H</button>
+                <button class="btn-mini-tab ${activeVTab === 'latest' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', 'latest')">Mới đăng</button>
+                <button class="btn-mini-tab ${activeVTab === 'revived' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', 'revived')">Cũ lên (${(ch.revived_videos || []).length})</button>
               </div>
-              <button class="btn-delete-channel btn-del-action" data-chid="${escapeHTML(ch.id)}">🗑 Xóa kênh</button>
+              <button class="btn-del-subtle btn-del-action">Xóa kênh</button>
             </div>
-            <div class="v-scroll-area" id="v-list-${ch.id}">
+            <div class="v-list" id="v-list-${ch.id}">
               ${renderVideos(ch, activeVTab)}
             </div>
           </div>
         `;
+
+        card.querySelector('.btn-email-edit')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          editChannelEmail(ch.id, ch.title || ch.id);
+        });
 
         card.querySelectorAll('.btn-del-action').forEach(btn => {
           btn.addEventListener('click', (e) => {
@@ -1579,31 +1786,24 @@
       channelVideoTabState[chId] = tab;
       const drawer = document.getElementById(`box-${chId}`);
       if (!drawer || !db || !db.channels[chId]) return;
-
-      drawer.querySelectorAll('.btn-v-tab').forEach(b => b.classList.remove('active'));
-      const activeBtn = drawer.querySelector(`button[onclick*="'${tab}'"]`);
-      if (activeBtn) activeBtn.classList.add('active');
-
+      drawer.querySelectorAll('.btn-mini-tab').forEach(b => b.classList.remove('active'));
+      drawer.querySelector(`button[onclick*="'${tab}'"]`)?.classList.add('active');
       const vContainer = document.getElementById(`v-list-${chId}`);
-      if (vContainer) {
-        vContainer.innerHTML = renderVideos(db.channels[chId], tab);
-      }
+      if (vContainer) vContainer.innerHTML = renderVideos(db.channels[chId], tab);
     }
 
     function renderVideos(ch, tab = '24h') {
       if (tab === 'revived') {
         const revList = ch.revived_videos || [];
         if (!revList.length) {
-          return '<div style="font-size:0.71rem; color:var(--subtext); padding:10px 0; text-align:center;">Chưa có video cũ (>14 ngày) nào tăng đột biến ≥100 view/24h.</div>';
+          return '<div style="font-size:0.7rem; color:var(--text-muted); padding:10px 0; text-align:center;">Chưa có video cũ (>14 ngày) tăng đột biến.</div>';
         }
         return revList.slice(0, 20).map((v, i) => `
-          <div class="v-item">
-            <div class="v-title-row">
-              <a class="v-title" href="https://youtu.be/${encodeURIComponent(v.id)}" target="_blank" rel="noopener">#${i + 1}. ${escapeHTML(v.title)}</a>
-            </div>
-            <div class="v-metrics">
-              <span style="color:var(--subtext);">Tổng: ${(v.views || 0).toLocaleString()} ${v.published_at ? '• ' + v.published_at.slice(0, 10) : ''}</span>
-              <div class="v-growth" style="color:var(--orange);">+${(v.v_delta_24h || 0).toLocaleString()} <span style="font-size:0.6rem; color:var(--subtext); font-weight:normal;">(24H)</span></div>
+          <div class="v-row">
+            <a class="v-title" href="https://youtu.be/${encodeURIComponent(v.id)}" target="_blank" rel="noopener">${i + 1}. ${escapeHTML(v.title)}</a>
+            <div class="v-stat-col mono">
+              <div class="v-delta" style="color:var(--signal-hot);">+${(v.v_delta_24h || 0).toLocaleString()}</div>
+              <div class="v-sub-total">${(v.views || 0).toLocaleString()}</div>
             </div>
           </div>
         `).join('');
@@ -1611,57 +1811,45 @@
 
       const videos = ch.videos;
       if (!videos || !videos.length) {
-        return '<div style="font-size:0.71rem; color:var(--subtext); padding:8px 0;">Chưa có dữ liệu video.</div>';
+        return '<div style="font-size:0.7rem; color:var(--text-muted); padding:8px 0;">Chưa có video.</div>';
       }
 
       const vCopy = [...videos];
-      if (tab === 'latest') {
-        vCopy.sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0));
-      } else if (tab === '60m') {
-        vCopy.sort((a, b) => (b.v_60m || 0) - (a.v_60m || 0) || (b.v_24h || 0) - (a.v_24h || 0));
-      } else if (tab === '24h') {
-        vCopy.sort((a, b) => (b.v_24h || 0) - (a.v_24h || 0) || (b.v_48h || 0) - (a.v_48h || 0));
-      } else if (tab === '48h') {
-        vCopy.sort((a, b) => (b.v_48h || 0) - (a.v_48h || 0) || (b.views || 0) - (a.views || 0));
-      }
+      if (tab === 'latest') vCopy.sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0));
+      else if (tab === '60m') vCopy.sort((a, b) => (b.v_60m || 0) - (a.v_60m || 0) || (b.v_24h || 0) - (a.v_24h || 0));
+      else if (tab === '24h') vCopy.sort((a, b) => (b.v_24h || 0) - (a.v_24h || 0) || (b.v_48h || 0) - (a.v_48h || 0));
+      else vCopy.sort((a, b) => (b.v_48h || 0) - (a.v_48h || 0) || (b.views || 0) - (a.views || 0));
 
       return vCopy.slice(0, 25).map((v, i) => {
-        let badgeInfo = '';
+        let deltaVal = 0;
+        let deltaColor = '';
+        let subLine = `${(v.views || 0).toLocaleString()} view`;
+
         if (tab === 'latest') {
-          badgeInfo = `
-            <span style="color:var(--subtext);">Đăng: ${v.published_at ? v.published_at.slice(0, 10) : ''}</span>
-            <div class="v-growth" style="color:var(--text-bright);">👁 ${(v.views || 0).toLocaleString()} <span style="color:var(--primary);">(+${(v.v_24h || 0).toLocaleString()} / 24H)</span></div>
-          `;
+          deltaVal = v.v_24h || 0;
+          subLine = `${v.published_at ? v.published_at.slice(0, 10) + ' · ' : ''}${(v.views || 0).toLocaleString()}`;
         } else if (tab === '60m') {
-          badgeInfo = `
-            <span style="color:var(--subtext);">Tổng: ${(v.views || 0).toLocaleString()}</span>
-            <div class="v-growth" style="color:var(--accent);">+${(v.v_60m || 0).toLocaleString()} <span style="font-size:0.6rem; color:var(--subtext); font-weight:normal;">(60P)</span></div>
-          `;
+          deltaVal = v.v_60m || 0;
+          if (deltaVal > 0) deltaColor = 'color:var(--signal-live);';
         } else if (tab === '24h') {
-          badgeInfo = `
-            <span style="color:var(--subtext);">Tổng: ${(v.views || 0).toLocaleString()}</span>
-            <div class="v-growth" style="color:var(--primary);">+${(v.v_24h || 0).toLocaleString()} <span style="font-size:0.6rem; color:var(--subtext); font-weight:normal;">(24H)</span></div>
-          `;
+          deltaVal = v.v_24h || 0;
         } else {
-          badgeInfo = `
-            <span style="color:var(--subtext);">Tổng: ${(v.views || 0).toLocaleString()}</span>
-            <div class="v-growth" style="color:var(--text-bright);">+${(v.v_48h || 0).toLocaleString()} <span style="font-size:0.6rem; color:var(--subtext); font-weight:normal;">(48H)</span></div>
-          `;
+          deltaVal = v.v_48h || 0;
         }
 
         return `
-          <div class="v-item">
-            <div class="v-title-row">
-              <a class="v-title" href="https://youtu.be/${encodeURIComponent(v.id)}" target="_blank" rel="noopener">#${i + 1}. ${escapeHTML(v.title)}</a>
+          <div class="v-row">
+            <a class="v-title" href="https://youtu.be/${encodeURIComponent(v.id)}" target="_blank" rel="noopener">${i + 1}. ${escapeHTML(v.title)}</a>
+            <div class="v-stat-col mono">
+              <div class="v-delta ${deltaVal > 0 ? '' : 'zero'}" style="${deltaColor}">${fmtPlus(deltaVal)}</div>
+              <div class="v-sub-total">${subLine}</div>
             </div>
-            <div class="v-metrics">${badgeInfo}</div>
           </div>
         `;
       }).join('');
     }
 
     function toggleDrawer(chId) {
-      // Nếu thẻ đang gập thì bung thẻ ra luôn khi bấm xem Video
       const collapsedMap = getCollapsedChannels();
       if (collapsedMap[chId]) {
         delete collapsedMap[chId];
@@ -1672,59 +1860,26 @@
       render();
     }
 
-    function togglePanel(panelId) {
-      const el = document.getElementById(panelId);
-      if (el) el.classList.toggle('active');
-    }
-
     function togglePrivacyMode() {
       const isPrivacy = document.body.classList.toggle('privacy-mode');
-      const btn = document.getElementById('btnEyeToggle');
-      if (btn) btn.classList.toggle('active-tool', isPrivacy);
+      document.getElementById('btnEyeToggle')?.classList.toggle('active-tool', isPrivacy);
       if (isPrivacy) localStorage.setItem('privacy_mode', 'true');
       else localStorage.removeItem('privacy_mode');
     }
 
-    /* --- THÊM / XÓA KÊNH & KÍCH HOẠT QUÉT NGAY --- */
-    function normalizeChannelInput(rawVal) {
-      const s = rawVal.trim();
-      if (!s) return null;
-      if (s.includes('/channel/')) {
-        const cid = s.split('/channel/')[1].split('/')[0].split('?')[0].trim();
-        if (cid.startsWith('UC') && cid.length === 24) return cid;
-      }
-      if (s.includes('/@')) {
-        const handle = '@' + decodeURIComponent(s.split('/@')[1].split('/')[0].split('?')[0].trim());
-        if (handle.length > 1) return handle;
-      }
-      if (s.startsWith('@') && s.length > 1 && !s.includes('/')) {
-        return s;
-      }
-      if (s.startsWith('UC') && s.length === 24) {
-        return s;
-      }
-      return null;
-    }
-
-    function toggleCronPanel() {
-      const el = document.getElementById('cronStatusBox');
-      if (!el) return;
-      const isOpen = el.classList.toggle('active');
-      if (isOpen) loadCronRuns();
-    }
-
+    /* --- CRON MONITOR, THÊM KÊNH (KÈM MAIL) & XÓA KÊNH --- */
     async function loadCronRuns() {
       const banner = document.getElementById('cronDiagnosisBanner');
       const listEl = document.getElementById('cronRunsList');
       if (!banner || !listEl) return;
 
-      banner.innerHTML = '<span style="color:var(--primary);">Đang tải nhật ký chạy thực tế từ GitHub Actions...</span>';
+      banner.textContent = 'Đang tải lịch sử chạy...';
       try {
         const token = localStorage.getItem('gh_token');
         const headers = { 'Accept': 'application/vnd.github+json' };
         if (token) headers['Authorization'] = `Bearer ${token}`;
 
-        const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=6&_=${Date.now()}`;
+        const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=5&_=${Date.now()}`;
         const res = await fetch(url, { cache: 'no-store', headers });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
@@ -1736,32 +1891,42 @@
           return;
         }
 
-        const latest = runs[0];
-        const latestAgeMin = Math.round((Date.now() - new Date(latest.created_at).getTime()) / 60000);
-        const dispatchCount = runs.filter(r => r.event === 'workflow_dispatch').length;
-
-        if (latestAgeMin <= 20) {
-          banner.innerHTML = `<span style="color:var(--accent); font-weight:700;">✅ Hệ thống quét đang hoạt động tốt!</span> Lần chạy gần nhất cách đây <b>${latestAgeMin} phút</b> (${dispatchCount}/${runs.length} lượt gần đây kích hoạt qua API/Thủ công).`;
-        } else {
-          banner.innerHTML = `<span style="color:var(--warning); font-weight:700;">⚠️ Lần quét gần nhất cách đây ${latestAgeMin} phút.</span> Để tự quét đều mỗi 15 phút ngay cả khi tắt máy, hãy cập nhật mã Token mới vào <b>cron-job.org</b> (xem hướng dẫn bên dưới).`;
-        }
+        const latestAgeMin = Math.round((Date.now() - new Date(runs[0].created_at).getTime()) / 60000);
+        banner.textContent = latestAgeMin <= 20
+          ? `Hoạt động bình thường · lần chạy gần nhất ${latestAgeMin} phút trước.`
+          : `Lần chạy gần nhất ${latestAgeMin} phút trước · bật cron-job.org nếu muốn quét ngầm 24/24 khi tắt máy.`;
 
         listEl.innerHTML = runs.map(r => {
           const start = new Date(r.created_at);
-          const end = new Date(r.updated_at);
-          const durSec = Math.max(1, Math.round((end - start) / 1000));
-          const stIcon = r.status !== 'completed' ? '⏳ Đang chạy' : (r.conclusion === 'success' ? '✅ Thành công' : `❌ ${r.conclusion}`);
-          const srcLabel = r.event === 'workflow_dispatch' ? '⚡ API / Quét ngay' : '🤖 Cron GitHub';
+          const durSec = Math.max(1, Math.round((new Date(r.updated_at) - start) / 1000));
+          const stText = r.status !== 'completed' ? 'Đang chạy' : (r.conclusion === 'success' ? 'OK' : r.conclusion);
+          const srcLabel = r.event === 'workflow_dispatch' ? 'API/Thủ công' : 'Cron GitHub';
           return `
-            <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-sub); border:1px solid var(--border); padding:5px 8px; border-radius:5px; gap:6px; flex-wrap:wrap;">
-              <span><b>#${r.run_number}</b> • ${srcLabel} • <span style="color:var(--subtext);">${start.toLocaleString('vi-VN')}</span></span>
-              <span>${stIcon} <span style="color:var(--subtext);">(${durSec}s)</span></span>
+            <div class="mono" style="display:flex; justify-content:space-between; color:var(--text-muted); padding:3px 0; border-bottom:1px solid var(--border);">
+              <span>#${r.run_number} · ${srcLabel} · ${start.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
+              <span style="color:${stText === 'OK' ? 'var(--text-sub)' : 'var(--signal-hot)'};">${stText} (${durSec}s)</span>
             </div>
           `;
         }).join('');
       } catch (err) {
-        banner.innerHTML = `<span style="color:var(--danger);">Không tải được lịch sử Actions: ${escapeHTML(err.message)}</span>`;
+        banner.textContent = 'Không tải được lịch sử: ' + err.message;
       }
+    }
+
+    function normalizeChannelInput(rawVal) {
+      const s = rawVal.trim();
+      if (!s) return null;
+      if (s.includes('/channel/')) {
+        const cid = s.split('/channel/')[1].split('/')[0].split('?')[0].trim();
+        if (cid.startsWith('UC') && cid.length === 24) return cid;
+      }
+      if (s.includes('/@')) {
+        const handle = '@' + decodeURIComponent(s.split('/@')[1].split('/')[0].split('?')[0].trim());
+        if (handle.length > 1) return handle;
+      }
+      if (s.startsWith('@') && s.length > 1 && !s.includes('/')) return s;
+      if (s.startsWith('UC') && s.length === 24) return s;
+      return null;
     }
 
     async function dispatchTrackerWorkflow(token) {
@@ -1780,9 +1945,7 @@
         handleAuthFailure(res.status);
         throw new Error('Token thiếu quyền workflow hoặc đã hết hạn.');
       }
-      if (!res.ok) {
-        throw new Error(`Không thể kích hoạt workflow (HTTP ${res.status}).`);
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       lastAutoDispatchTs = Date.now();
       startActiveSyncWindow(90);
     }
@@ -1791,7 +1954,7 @@
       if (dispatchDebounceTimer) clearTimeout(dispatchDebounceTimer);
       dispatchDebounceTimer = setTimeout(() => {
         dispatchDebounceTimer = null;
-        dispatchTrackerWorkflow(token).catch(err => console.warn('Dispatch warning:', err));
+        dispatchTrackerWorkflow(token).catch(() => {});
       }, delayMs);
     }
 
@@ -1811,14 +1974,17 @@
 
     async function submitNewChannel() {
       const input = document.getElementById('channelInput');
+      const emailInput = document.getElementById('channelEmailInput');
       const groupSelect = document.getElementById('newChannelGroup');
       const msg = document.getElementById('statusMsg');
       const btn = document.getElementById('btnAdd');
+
       const normalized = normalizeChannelInput(input.value);
+      const ownerMail = (emailInput?.value || '').trim();
       const targetGroup = groupSelect ? groupSelect.value : '';
 
       if (!normalized) {
-        msg.innerHTML = '<span style="color:var(--warning)">Định dạng chưa đúng! Hãy dán link <b>youtube.com/@TenKenh</b>, link <b>/channel/UC...</b> hoặc mã <b>UC...</b> (24 ký tự).</span>';
+        msg.textContent = 'Hãy nhập đúng link youtube.com/@TenKenh, link /channel/UC... hoặc mã UC... (24 ký tự).';
         return;
       }
 
@@ -1826,7 +1992,7 @@
       if (!token) return;
 
       btn.disabled = true;
-      msg.innerHTML = '<span style="color:var(--primary)">Đang lưu kênh lên GitHub & kích hoạt quét số liệu...</span>';
+      msg.textContent = 'Đang lưu kênh và đồng bộ ghi chú...';
 
       try {
         await enqueueGitHubFileUpdate(
@@ -1841,33 +2007,50 @@
           token
         );
 
+        let needSaveMeta = false;
         if (targetGroup) {
           if (!groupData.channel_map) groupData.channel_map = {};
           groupData.channel_map[normalized] = targetGroup;
+          needSaveMeta = true;
+        }
+        if (ownerMail) {
+          if (!groupData.channel_emails) groupData.channel_emails = {};
+          groupData.channel_emails[normalized] = ownerMail;
+          needSaveMeta = true;
+        }
+        if (needSaveMeta) {
           await saveGroupsToGitHub();
         }
 
         scheduleWorkflowDispatch(token, 800);
-        msg.innerHTML = '<span style="color:var(--accent)">✅ Đã lưu kênh & đang quét số liệu mới (tự động lên bảng sau ~15–20 giây)!</span>';
+        msg.style.color = 'var(--signal-live)';
+        msg.textContent = 'Đã lưu kênh & đang quét số liệu mới (~15 giây).';
 
         input.value = '';
-        setTimeout(() => { togglePanel('addChannelBox'); msg.innerHTML = ''; }, 3200);
+        if (emailInput) emailInput.value = '';
+        setTimeout(() => {
+          document.getElementById('addChannelBox')?.classList.remove('active');
+          document.getElementById('btnAddToggle')?.classList.remove('active');
+          msg.textContent = '';
+          msg.style.color = '';
+        }, 2800);
       } catch (err) {
-        msg.innerHTML = `<span style="color:var(--danger)">Lỗi: ${escapeHTML(err.message)}</span>`;
+        msg.style.color = 'var(--danger)';
+        msg.textContent = 'Lỗi: ' + err.message;
       } finally {
         btn.disabled = false;
       }
     }
 
     async function deleteChannel(chId, chTitle) {
-      if (!confirm(`Bạn có chắc muốn XÓA kênh "${chTitle}" khỏi danh sách theo dõi?`)) return;
+      if (!confirm(`Xóa kênh "${chTitle}" khỏi danh sách theo dõi?`)) return;
 
       const token = getStoredToken();
       if (!token) return;
 
       const cardEl = document.getElementById(`card-${chId}`);
       if (cardEl) {
-        cardEl.style.opacity = '0.35';
+        cardEl.style.opacity = '0.3';
         cardEl.style.pointerEvents = 'none';
       }
 
@@ -1882,17 +2065,21 @@
           token
         );
 
-        if (db && db.channels && db.channels[chId]) {
-          delete db.channels[chId];
-        }
+        if (db && db.channels && db.channels[chId]) delete db.channels[chId];
+
+        let metaChanged = false;
         if (groupData.channel_map && groupData.channel_map[chId]) {
           delete groupData.channel_map[chId];
-          saveGroupsToGitHub();
+          metaChanged = true;
         }
+        if (groupData.channel_emails && groupData.channel_emails[chId]) {
+          delete groupData.channel_emails[chId];
+          metaChanged = true;
+        }
+        if (metaChanged) saveGroupsToGitHub();
+
         renderGroupTabs();
         render();
-
-        // Gộp lệnh gọi workflow nếu người dùng bấm xóa liên tiếp nhiều kênh
         scheduleWorkflowDispatch(token, 2200);
       } catch (err) {
         alert('Lỗi khi xóa kênh: ' + err.message);
@@ -1903,24 +2090,14 @@
       }
     }
 
-    /* --- CƠ CHẾ ĐỒNG BỘ LIVE TỨC THÌ (ĐỌC THẲNG RAW API KHI ĐANG QUÉT + TỰ CHỮA CRON KHI MỞ TAB) --- */
+    /* --- ĐỒNG BỘ TỰ ĐỘNG --- */
     function updateMetaLabels() {
       if (!db || !db.updated_at) return;
       const dt = new Date(db.updated_at);
-      const timeStr = dt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      const relStr = formatRelativeTime(db.updated_at);
-      document.getElementById('lastUpdatedLabel').textContent = `Cập nhật: ${timeStr} (${relStr})`;
-
-      const cycleEl = document.getElementById('cycleInfoLabel');
-      if (cycleEl) {
-        const ageMins = (Date.now() - dt.getTime()) / 60000;
-        const gap = db.scan_gap_minutes || 15;
-        if (ageMins > 25 && gap > 35) {
-          cycleEl.innerHTML = `<span class="gap-warn" style="cursor:pointer;" onclick="toggleCronPanel()">⚠ Cron nền >35p/lần (Bấm xem 📡 Cron để bật lịch 15p)</span>`;
-        } else {
-          cycleEl.textContent = 'Chu kỳ chuẩn: 15 phút (:00, :15, :30, :45)';
-        }
-      }
+      const timeStr = dt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      const diffMins = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 60000));
+      const rel = diffMins === 0 ? 'vừa xong' : (diffMins < 60 ? `${diffMins}p trước` : `${Math.floor(diffMins / 60)}h trước`);
+      document.getElementById('lastUpdatedLabel').textContent = `${timeStr} (${rel})`;
     }
 
     function startActiveSyncWindow(durationSec = 95) {
@@ -1963,7 +2140,6 @@
           if (apiRes.ok) return await apiRes.json();
         } catch (_) {}
       }
-
       const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) return null;
       return await res.json();
@@ -2001,16 +2177,16 @@
             updateMetaLabels();
 
             setTimeout(() => {
-              if (liveDot) liveDot.className = 'live-dot';
+              if (liveDot) liveDot.className = 'live-dot online';
               if (progressBar) {
                 progressBar.className = 'progress-fill';
                 progressBar.style.width = '100%';
               }
               syncStartTs = null;
               isFinishingAnimation = false;
-              document.getElementById('timerLabel').textContent = 'Kế tiếp:';
-            }, 550);
-          }, 300);
+              document.getElementById('timerLabel').textContent = 'kế tiếp';
+            }, 450);
+          }, 250);
 
           return true;
         }
@@ -2020,7 +2196,6 @@
       }
     }
 
-    // Đồng bộ nền mỗi 40 giây + tự kích hoạt quét ngầm nếu đang mở tab có Token mà dữ liệu cũ >16 phút
     setInterval(async () => {
       if (document.visibilityState === 'hidden' || isFetching || pollInterval) return;
       isFetching = true;
@@ -2037,7 +2212,6 @@
       }
     }, 40000);
 
-    // Đồng hồ đếm ngược & kích hoạt cửa sổ chờ 120s SAU mỗi mốc :00, :15, :30, :45
     setInterval(() => {
       if (!db || !db.updated_at || isFinishingAnimation) return;
       updateMetaLabels();
@@ -2047,7 +2221,6 @@
       const secSinceQuarter = totalSecInHour % TOTAL_CYCLE_SECONDS;
       const diffSecs = TOTAL_CYCLE_SECONDS - secSinceQuarter;
 
-      // Nếu vừa bước qua mốc :00/:15/:30/:45 (trong 95 giây đầu) mà dữ liệu mới chưa về => giữ chế độ chờ đồng bộ!
       const updatedAgeSec = (now.getTime() - new Date(db.updated_at).getTime()) / 1000;
       if (secSinceQuarter >= 2 && secSinceQuarter <= 95 && updatedAgeSec > 120) {
         startActiveSyncWindow(105 - secSinceQuarter);
@@ -2059,7 +2232,7 @@
       const liveDot = document.getElementById('liveDot');
 
       if (Date.now() < syncWindowUntilTs) {
-        timerLabel.textContent = 'Đang đồng bộ view mới từ GitHub...';
+        timerLabel.textContent = 'đang đồng bộ...';
         timerEl.textContent = '';
         if (liveDot && !liveDot.classList.contains('flash-white')) liveDot.className = 'live-dot syncing';
         if (progressBar && !progressBar.classList.contains('rush-to-finish')) {
@@ -2068,20 +2241,20 @@
           progressBar.style.width = Math.min(88, 12 + (elapsed / 45) * 76) + '%';
         }
       } else {
-        if (liveDot) liveDot.className = 'live-dot';
+        if (liveDot) liveDot.className = 'live-dot online';
         if (progressBar) progressBar.className = 'progress-fill';
 
         const mins = String(Math.floor(diffSecs / 60)).padStart(2, '0');
         const secs = String(diffSecs % 60).padStart(2, '0');
-        timerLabel.textContent = 'Kế tiếp:';
-        timerEl.textContent = `${mins}m ${secs}s`;
+        timerLabel.textContent = 'kế tiếp';
+        timerEl.textContent = `${mins}:${secs}`;
         if (progressBar) {
           progressBar.style.width = Math.max(0, Math.min(100, (diffSecs / TOTAL_CYCLE_SECONDS) * 100)) + '%';
         }
       }
     }, 1000);
 
-    /* --- CƠ CHẾ VUỐT NGANG CHUYỂN NHÓM 1:1 --- */
+    /* --- VUỐT NGANG CHUYỂN NHÓM --- */
     let startX = 0, startY = 0, currentDeltaX = 0;
     let isTracking = false, isHorizontalGesture = null, startTimestamp = 0;
 
@@ -2089,7 +2262,7 @@
     const appContainer = document.getElementById('appContainer');
 
     swipeWrapper.addEventListener('touchstart', (e) => {
-      if (e.target.closest('.v-scroll-area') || e.target.closest('select') || e.target.closest('a') || e.target.closest('button')) return;
+      if (e.target.closest('.v-list') || e.target.closest('select') || e.target.closest('a') || e.target.closest('button')) return;
       if (e.touches.length !== 1) return;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
@@ -2107,67 +2280,60 @@
 
       if (isHorizontalGesture === null && (Math.abs(diffX) > 8 || Math.abs(diffY) > 8)) {
         isHorizontalGesture = Math.abs(diffX) > Math.abs(diffY);
-        if (!isHorizontalGesture) {
-          isTracking = false;
-          return;
-        }
+        if (!isHorizontalGesture) { isTracking = false; return; }
       }
 
       if (isHorizontalGesture) {
         if (e.cancelable) e.preventDefault();
         currentDeltaX = diffX;
-        const opacityVal = Math.max(0.4, 1 - Math.abs(currentDeltaX) / (window.innerWidth * 1.5));
         appContainer.style.transform = `translateX(${currentDeltaX}px)`;
-        appContainer.style.opacity = opacityVal;
+        appContainer.style.opacity = Math.max(0.45, 1 - Math.abs(currentDeltaX) / (window.innerWidth * 1.5));
       }
     }, { passive: false });
 
     swipeWrapper.addEventListener('touchend', () => {
-      if (!isTracking || !isHorizontalGesture) {
-        isTracking = false;
-        return;
-      }
+      if (!isTracking || !isHorizontalGesture) { isTracking = false; return; }
       isTracking = false;
 
       const duration = Date.now() - startTimestamp;
       const screenWidth = window.innerWidth || 360;
       const threshold = screenWidth * 0.22;
       const isFlick = duration < 250 && Math.abs(currentDeltaX) > 40;
-      const order = groupData.order || [];
-      const curIdx = order.indexOf(selectedGroup);
+      const visibleOrder = Array.from(document.querySelectorAll('#groupTabsContainer .btn-group-pill')).map(el => el.dataset.groupKey);
+      const curIdx = visibleOrder.indexOf(selectedGroup);
 
       appContainer.classList.add('is-snapping');
 
-      if ((currentDeltaX < -threshold || (isFlick && currentDeltaX < 0)) && order.length > 1) {
+      if ((currentDeltaX < -threshold || (isFlick && currentDeltaX < 0)) && visibleOrder.length > 1) {
         appContainer.style.transform = `translateX(-${screenWidth}px)`;
         appContainer.style.opacity = '0';
         setTimeout(() => {
-          selectedGroup = order[(curIdx + 1) % order.length];
+          selectedGroup = visibleOrder[(curIdx + 1) % visibleOrder.length];
+          sessionStorage.setItem('yt_selected_group', selectedGroup);
           renderGroupTabs();
           render();
           appContainer.classList.remove('is-snapping');
-          appContainer.style.transform = `translateX(${screenWidth * 0.45}px)`;
+          appContainer.style.transform = `translateX(${screenWidth * 0.4}px)`;
           void appContainer.offsetWidth;
           appContainer.classList.add('is-snapping');
           appContainer.style.transform = 'translateX(0px)';
           appContainer.style.opacity = '1';
-          if (navigator.vibrate) navigator.vibrate(20);
-        }, 210);
-      } else if ((currentDeltaX > threshold || (isFlick && currentDeltaX > 0)) && order.length > 1) {
+        }, 200);
+      } else if ((currentDeltaX > threshold || (isFlick && currentDeltaX > 0)) && visibleOrder.length > 1) {
         appContainer.style.transform = `translateX(${screenWidth}px)`;
         appContainer.style.opacity = '0';
         setTimeout(() => {
-          selectedGroup = order[(curIdx - 1 + order.length) % order.length];
+          selectedGroup = visibleOrder[(curIdx - 1 + visibleOrder.length) % visibleOrder.length];
+          sessionStorage.setItem('yt_selected_group', selectedGroup);
           renderGroupTabs();
           render();
           appContainer.classList.remove('is-snapping');
-          appContainer.style.transform = `translateX(-${screenWidth * 0.45}px)`;
+          appContainer.style.transform = `translateX(-${screenWidth * 0.4}px)`;
           void appContainer.offsetWidth;
           appContainer.classList.add('is-snapping');
           appContainer.style.transform = 'translateX(0px)';
           appContainer.style.opacity = '1';
-          if (navigator.vibrate) navigator.vibrate(20);
-        }, 210);
+        }, 200);
       } else {
         appContainer.style.transform = 'translateX(0px)';
         appContainer.style.opacity = '1';
@@ -2183,10 +2349,10 @@
         document.getElementById('btnEyeToggle')?.classList.add('active-tool');
       }
 
-      const scaleBtn = document.getElementById('btnScaleToggle');
-      if (scaleBtn) scaleBtn.classList.toggle('active-tool', useGlobalScale);
+      const scaleEl = document.getElementById('btnScaleModeText');
+      if (scaleEl) scaleEl.textContent = useGlobalScale ? 'Thang biểu đồ: Chung' : 'Thang biểu đồ: Riêng';
 
-      document.querySelectorAll('#sortTabsBar .btn-tab').forEach(b => {
+      document.querySelectorAll('#sortTabsBar .btn-sort').forEach(b => {
         b.classList.toggle('active', b.dataset.sort === sortMode);
       });
 
