@@ -476,6 +476,7 @@
       <h1><span class="live-dot" id="liveDot"></span> YouTube Views Radar</h1>
       <div class="header-actions">
         <button class="btn-header btn-scan-now" id="btnScanNow" onclick="triggerManualScan()" title="Gọi GitHub Actions quét lại số liệu mới ngay lập tức">⚡ Quét Ngay</button>
+        <button class="btn-header" onclick="toggleCronPanel()" title="Xem lịch sử chạy Cron & hướng dẫn bật cron-job.org 15 phút">📡 Cron</button>
         <button class="btn-header" onclick="togglePanel('addChannelBox')">➕ Thêm Kênh</button>
         <button class="btn-header" id="btnTokenStatus" onclick="configureToken()" title="Cài đặt hoặc đổi GitHub Personal Access Token">🔑 Token</button>
       </div>
@@ -495,6 +496,35 @@
       <span id="cycleInfoLabel">Chu kỳ chuẩn: 15 phút (:00, :15, :30, :45)</span>
     </div>
   </header>
+
+  <!-- HỘP KIỂM TRA TRẠNG THÁI CRON & HƯỚNG DẪN CRON-JOB.ORG -->
+  <div class="panel-box" id="cronStatusBox">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <span style="font-size:0.78rem; font-weight:700; color:var(--text-bright);">📡 Lịch sử chạy GitHub Actions & Trạng thái Cron 15 Phút</span>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-secondary" onclick="loadCronRuns()">🔄 Làm mới</button>
+        <button class="btn-secondary" onclick="togglePanel('cronStatusBox')">Đóng</button>
+      </div>
+    </div>
+    <div id="cronDiagnosisBanner" style="margin-top:8px; font-size:0.72rem; padding:8px 10px; border-radius:6px; background:var(--card-sub); border:1px solid var(--border);">
+      Đang kiểm tra lịch sử chạy...
+    </div>
+    <div id="cronRunsList" style="margin-top:8px; display:flex; flex-direction:column; gap:5px; font-size:0.7rem;"></div>
+    <details style="margin-top:8px; font-size:0.7rem; color:var(--subtext);">
+      <summary style="cursor:pointer; color:var(--primary); font-weight:600;">⚙ Thông số chuẩn để bật lại lịch 15 phút trên cron-job.org (bấm để mở)</summary>
+      <div style="margin-top:6px; background:var(--card-sub); border:1px solid var(--border); border-radius:6px; padding:8px 10px; line-height:1.6;">
+        <div><b>1. URL:</b> <code style="color:var(--text-bright);">https://api.github.com/repos/quanghieu2608/youtube-views-tracker/actions/workflows/track.yml/dispatches</code></div>
+        <div><b>2. Request Method:</b> <code style="color:var(--accent);">POST</code> • <b>Schedule:</b> Mỗi 15 phút (<code>*/15 * * * *</code>)</div>
+        <div><b>3. Headers (3 dòng):</b>
+          <br>• <code>Accept</code> : <code>application/vnd.github+json</code>
+          <br>• <code>Content-Type</code> : <code>application/json</code>
+          <br>• <code>Authorization</code> : <code>Bearer &lt;Mã_GitHub_Token_Của_Bạn&gt;</code>
+        </div>
+        <div><b>4. Request Body:</b> <code style="color:var(--text-bright);">{"ref":"main"}</code></div>
+        <div style="margin-top:4px; color:var(--accent);">💡 Lưu ý: Khi bạn đang mở tab Web này và đã lưu <b>🔑 Token</b>, nếu quá 16 phút chưa có bản quét mới, Web sẽ tự động kích hoạt quét ngầm cho bạn!</div>
+      </div>
+    </details>
+  </div>
 
   <!-- HỘP THÊM KÊNH (HỖ TRỢ LINK @HANDLE & UC...) -->
   <div class="panel-box" id="addChannelBox">
@@ -554,10 +584,10 @@
   <!-- PANEL RADAR TOP VIDEO ĐANG NỔ TOÀN MẠNG LƯỚI -->
   <div class="radar-panel" id="radarPanel">
     <div class="radar-header">
-      <div class="radar-title">🔥 Radar Video Đang Nổ Mạnh Nhất (Theo Nhóm Đang Xem)</div>
+      <div class="radar-title">🔥 Radar Video Đang Tăng View Mạnh Nhất (Theo Nhóm Đang Xem)</div>
       <div class="v-tabs-group">
-        <button class="btn-v-tab active" id="rad-tab-60m" onclick="switchRadarTab('60m')">⏱ Nóng 60P</button>
-        <button class="btn-v-tab" id="rad-tab-24h" onclick="switchRadarTab('24h')">🔥 Đỉnh 24H</button>
+        <button class="btn-v-tab active" id="rad-tab-24h" onclick="switchRadarTab('24h')">🔥 Đỉnh 24H</button>
+        <button class="btn-v-tab" id="rad-tab-60m" onclick="switchRadarTab('60m')">⏱ Nóng 60P</button>
         <button class="btn-v-tab tab-orange" id="rad-tab-revived" onclick="switchRadarTab('revived')">⚡ Video Cũ Nổ Lại</button>
       </div>
     </div>
@@ -604,7 +634,7 @@
     let db = null;
     let sortMode = localStorage.getItem('yt_sort_mode') || '24h';
     let statusFilter = 'all';
-    let radarTab = '60m';
+    let radarTab = '24h';
     let useGlobalScale = localStorage.getItem('yt_global_scale') === 'true';
 
     let isFetching = false;
@@ -612,6 +642,8 @@
     let syncWindowUntilTs = 0;
     let syncStartTs = null;
     let isFinishingAnimation = false;
+    let lastAutoDispatchTs = 0;
+    let dispatchDebounceTimer = null;
 
     const channelVideoTabState = {};
     const openDrawersSet = new Set();
@@ -622,7 +654,94 @@
       channel_map: {}
     };
     let selectedGroup = "ALL";
-    let groupsSaveQueue = Promise.resolve();
+    let ghWriteQueue = Promise.resolve();
+
+    function decodeBase64UTF8(b64) {
+      const binStr = atob((b64 || '').replace(/\s/g, ''));
+      const bytes = Uint8Array.from(binStr, c => c.charCodeAt(0));
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    function encodeBase64UTF8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binStr = '';
+      for (let i = 0; i < bytes.length; i++) binStr += String.fromCharCode(bytes[i]);
+      return btoa(binStr);
+    }
+
+    function enqueueGitHubFileUpdate(path, transformFn, commitMessage, token) {
+      const job = ghWriteQueue.catch(() => {}).then(async () => {
+        const baseUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${path}`;
+        let lastErr = null;
+
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const getRes = await fetch(`${baseUrl}?_=${Date.now()}_${attempt}`, {
+            cache: 'no-store',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/vnd.github+json'
+            }
+          });
+
+          if (getRes.status === 401 || getRes.status === 403) {
+            handleAuthFailure(getRes.status);
+            throw new Error('Token không hợp lệ, đã hết hạn hoặc thiếu quyền repo!');
+          }
+
+          let sha = null;
+          let currentText = '';
+          if (getRes.ok) {
+            const fileObj = await getRes.json();
+            sha = fileObj.sha;
+            currentText = fileObj.content ? decodeBase64UTF8(fileObj.content) : '';
+          } else if (getRes.status !== 404) {
+            throw new Error(`Không đọc được ${path} từ GitHub (HTTP ${getRes.status}).`);
+          }
+
+          const updatedText = transformFn(currentText);
+          if (updatedText === null || updatedText === currentText) {
+            return false;
+          }
+
+          const bodyPayload = {
+            message: commitMessage,
+            content: encodeBase64UTF8(updatedText)
+          };
+          if (sha) bodyPayload.sha = sha;
+
+          const putRes = await fetch(baseUrl, {
+            method: 'PUT',
+            cache: 'no-store',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(bodyPayload)
+          });
+
+          if (putRes.ok) return true;
+
+          if (putRes.status === 401 || putRes.status === 403) {
+            handleAuthFailure(putRes.status);
+            throw new Error('Token thiếu quyền ghi hoặc đã hết hạn!');
+          }
+
+          if (putRes.status === 409 && attempt < 3) {
+            // Đụng commit song song hoặc độ trễ SHA => đợi ngắn rồi đọc lại SHA mới nhất
+            await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
+            continue;
+          }
+
+          lastErr = new Error(`Ghi file ${path} thất bại (HTTP ${putRes.status}).`);
+          break;
+        }
+        throw lastErr || new Error(`Ghi file ${path} thất bại.`);
+      });
+
+      ghWriteQueue = job.catch(() => {});
+      return job;
+    }
 
     function escapeHTML(str) {
       if (!str) return '';
@@ -692,7 +811,7 @@
     /* --- ĐỒNG BỘ GROUPS.JSON TUẦN TỰ (CHỐNG LỖI 409 CONFLICT) --- */
     async function loadRemoteGroups() {
       try {
-        const res = await fetch('groups.json?t=' + Date.now());
+        const res = await fetch('groups.json?t=' + Date.now(), { cache: 'no-store' });
         if (res.ok) {
           const remoteData = await res.json();
           if (remoteData && Array.isArray(remoteData.groups)) {
@@ -703,7 +822,8 @@
             if (!groupData.order.includes('ALL')) groupData.order.unshift('ALL');
             if (!groupData.order.includes('__NONE__')) groupData.order.push('__NONE__');
             localStorage.setItem('cached_groups', JSON.stringify(groupData));
-            selectedGroup = groupData.order[0] || 'ALL';
+            const savedTab = sessionStorage.getItem('yt_selected_group');
+            selectedGroup = (savedTab && groupData.order.includes(savedTab)) ? savedTab : (groupData.order[0] || 'ALL');
             renderGroupTabs();
             renderGroupManageList();
             render();
@@ -727,54 +847,18 @@
 
     function saveGroupsToGitHub() {
       localStorage.setItem('cached_groups', JSON.stringify(groupData));
-      const snapshot = JSON.parse(JSON.stringify(groupData));
+      const token = localStorage.getItem('gh_token');
+      if (!token) return Promise.resolve();
+      const snapshotStr = JSON.stringify(groupData, null, 2) + '\n';
 
-      groupsSaveQueue = groupsSaveQueue.then(async () => {
-        const token = localStorage.getItem('gh_token');
-        if (!token) return;
-
-        try {
-          const getUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/groups.json`;
-          const res = await fetch(getUrl, {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Accept': 'application/vnd.github.v3+json'
-            }
-          });
-          if (res.status === 401) {
-            handleAuthFailure(401);
-            return;
-          }
-
-          let sha = null;
-          if (res.ok) {
-            const currentFile = await res.json();
-            sha = currentFile.sha;
-          }
-
-          const updatedContent = JSON.stringify(snapshot, null, 2);
-          const putRes = await fetch(getUrl, {
-            method: 'PUT',
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json',
-              'Accept': 'application/vnd.github.v3+json'
-            },
-            body: JSON.stringify({
-              message: 'Update groups.json via Web App [skip ci]',
-              content: btoa(unescape(encodeURIComponent(updatedContent))),
-              sha: sha
-            })
-          });
-          if (!putRes.ok && (putRes.status === 401 || putRes.status === 403)) {
-            handleAuthFailure(putRes.status);
-          }
-        } catch (err) {
-          console.error('Lỗi đồng bộ groups.json:', err);
-        }
+      return enqueueGitHubFileUpdate(
+        'groups.json',
+        () => snapshotStr,
+        'Update groups.json via Web App [skip ci]',
+        token
+      ).catch(err => {
+        console.error('Lỗi đồng bộ groups.json:', err);
       });
-
-      return groupsSaveQueue;
     }
 
     function setChannelGroup(chId, groupName) {
@@ -883,6 +967,7 @@
     function changeGroupFilter(groupKey) {
       if (selectedGroup === groupKey) return;
       selectedGroup = groupKey;
+      sessionStorage.setItem('yt_selected_group', groupKey);
       renderGroupTabs();
       render();
 
@@ -1063,8 +1148,16 @@
         return assigned === selectedGroup;
       });
 
+      const activeVidIds = new Set();
       const items = [];
       allowedChannels.forEach(ch => {
+        (ch.revived_videos || []).forEach(rv => {
+          if ((rv.v_delta_24h || 0) > 0) activeVidIds.add(rv.id);
+        });
+        (ch.videos || []).forEach(v => {
+          if ((v.v_24h || 0) > 0 || (v.v_60m || 0) > 0) activeVidIds.add(v.id);
+        });
+
         if (radarTab === 'revived') {
           (ch.revived_videos || []).forEach(rv => {
             items.push({
@@ -1098,7 +1191,7 @@
       });
 
       items.sort((a, b) => b.metric - a.metric || b.views - a.views);
-      if (countEl) countEl.textContent = items.length;
+      if (countEl) countEl.textContent = activeVidIds.size;
 
       if (!items.length) {
         grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:16px; font-size:0.75rem; color:var(--subtext);">Chưa có video nào tăng view ở mục này trong nhóm đang chọn.</div>`;
@@ -1613,13 +1706,72 @@
       return null;
     }
 
+    function toggleCronPanel() {
+      const el = document.getElementById('cronStatusBox');
+      if (!el) return;
+      const isOpen = el.classList.toggle('active');
+      if (isOpen) loadCronRuns();
+    }
+
+    async function loadCronRuns() {
+      const banner = document.getElementById('cronDiagnosisBanner');
+      const listEl = document.getElementById('cronRunsList');
+      if (!banner || !listEl) return;
+
+      banner.innerHTML = '<span style="color:var(--primary);">Đang tải nhật ký chạy thực tế từ GitHub Actions...</span>';
+      try {
+        const token = localStorage.getItem('gh_token');
+        const headers = { 'Accept': 'application/vnd.github+json' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=6&_=${Date.now()}`;
+        const res = await fetch(url, { cache: 'no-store', headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const runs = data.workflow_runs || [];
+
+        if (!runs.length) {
+          banner.textContent = 'Chưa có lượt chạy nào.';
+          listEl.innerHTML = '';
+          return;
+        }
+
+        const latest = runs[0];
+        const latestAgeMin = Math.round((Date.now() - new Date(latest.created_at).getTime()) / 60000);
+        const dispatchCount = runs.filter(r => r.event === 'workflow_dispatch').length;
+
+        if (latestAgeMin <= 20) {
+          banner.innerHTML = `<span style="color:var(--accent); font-weight:700;">✅ Hệ thống quét đang hoạt động tốt!</span> Lần chạy gần nhất cách đây <b>${latestAgeMin} phút</b> (${dispatchCount}/${runs.length} lượt gần đây kích hoạt qua API/Thủ công).`;
+        } else {
+          banner.innerHTML = `<span style="color:var(--warning); font-weight:700;">⚠️ Lần quét gần nhất cách đây ${latestAgeMin} phút.</span> Để tự quét đều mỗi 15 phút ngay cả khi tắt máy, hãy cập nhật mã Token mới vào <b>cron-job.org</b> (xem hướng dẫn bên dưới).`;
+        }
+
+        listEl.innerHTML = runs.map(r => {
+          const start = new Date(r.created_at);
+          const end = new Date(r.updated_at);
+          const durSec = Math.max(1, Math.round((end - start) / 1000));
+          const stIcon = r.status !== 'completed' ? '⏳ Đang chạy' : (r.conclusion === 'success' ? '✅ Thành công' : `❌ ${r.conclusion}`);
+          const srcLabel = r.event === 'workflow_dispatch' ? '⚡ API / Quét ngay' : '🤖 Cron GitHub';
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-sub); border:1px solid var(--border); padding:5px 8px; border-radius:5px; gap:6px; flex-wrap:wrap;">
+              <span><b>#${r.run_number}</b> • ${srcLabel} • <span style="color:var(--subtext);">${start.toLocaleString('vi-VN')}</span></span>
+              <span>${stIcon} <span style="color:var(--subtext);">(${durSec}s)</span></span>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        banner.innerHTML = `<span style="color:var(--danger);">Không tải được lịch sử Actions: ${escapeHTML(err.message)}</span>`;
+      }
+    }
+
     async function dispatchTrackerWorkflow(token) {
       const dispatchUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
       const res = await fetch(dispatchUrl, {
         method: 'POST',
+        cache: 'no-store',
         headers: {
           'Authorization': `Bearer ${token}`,
-          'Accept': 'application/vnd.github.v3+json',
+          'Accept': 'application/vnd.github+json',
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ ref: 'main' })
@@ -1631,7 +1783,16 @@
       if (!res.ok) {
         throw new Error(`Không thể kích hoạt workflow (HTTP ${res.status}).`);
       }
-      startActiveSyncWindow(150);
+      lastAutoDispatchTs = Date.now();
+      startActiveSyncWindow(90);
+    }
+
+    function scheduleWorkflowDispatch(token, delayMs = 2200) {
+      if (dispatchDebounceTimer) clearTimeout(dispatchDebounceTimer);
+      dispatchDebounceTimer = setTimeout(() => {
+        dispatchDebounceTimer = null;
+        dispatchTrackerWorkflow(token).catch(err => console.warn('Dispatch warning:', err));
+      }, delayMs);
     }
 
     async function triggerManualScan() {
@@ -1668,32 +1829,17 @@
       msg.innerHTML = '<span style="color:var(--primary)">Đang lưu kênh lên GitHub & kích hoạt quét số liệu...</span>';
 
       try {
-        const getUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/channels.txt`;
-        const res = await fetch(getUrl, { headers: { 'Authorization': `Bearer ${token}` } });
-        if (res.status === 401 || res.status === 403) {
-          handleAuthFailure(res.status);
-          throw new Error('Sai Token hoặc thiếu quyền ghi repository!');
-        }
-        if (!res.ok) throw new Error('Không đọc được channels.txt trên GitHub!');
-
-        const data = await res.json();
-        const currentContent = decodeURIComponent(escape(atob(data.content)));
-        const lines = currentContent.split('\n').map(l => l.trim()).filter(Boolean);
-
-        if (!lines.includes(normalized)) {
-          lines.push(normalized);
-          const updatedContent = lines.join('\n') + '\n';
-          const putRes = await fetch(getUrl, {
-            method: 'PUT',
-            headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              message: `Add channel ${normalized} via Web App [skip ci]`,
-              content: btoa(unescape(encodeURIComponent(updatedContent))),
-              sha: data.sha
-            })
-          });
-          if (!putRes.ok) throw new Error('Không thể ghi channels.txt!');
-        }
+        await enqueueGitHubFileUpdate(
+          'channels.txt',
+          (currentContent) => {
+            const lines = currentContent.split('\n').map(l => l.trim()).filter(Boolean);
+            if (lines.includes(normalized)) return null;
+            lines.push(normalized);
+            return lines.join('\n') + '\n';
+          },
+          `Add channel ${normalized} via Web App [skip ci]`,
+          token
+        );
 
         if (targetGroup) {
           if (!groupData.channel_map) groupData.channel_map = {};
@@ -1701,16 +1847,11 @@
           await saveGroupsToGitHub();
         }
 
-        // Tự động gọi GitHub Actions quét ngay để kênh mới lên bảng sau ~20-30s
-        try {
-          await dispatchTrackerWorkflow(token);
-          msg.innerHTML = '<span style="color:var(--accent)">✅ Đã lưu kênh & đang quét số liệu mới (tự động cập nhật sau ~25 giây)!</span>';
-        } catch (_) {
-          msg.innerHTML = '<span style="color:var(--accent)">✅ Đã lưu kênh! Số liệu sẽ lên ở chu kỳ quét kế tiếp.</span>';
-        }
+        scheduleWorkflowDispatch(token, 800);
+        msg.innerHTML = '<span style="color:var(--accent)">✅ Đã lưu kênh & đang quét số liệu mới (tự động lên bảng sau ~15–20 giây)!</span>';
 
         input.value = '';
-        setTimeout(() => { togglePanel('addChannelBox'); msg.innerHTML = ''; }, 3500);
+        setTimeout(() => { togglePanel('addChannelBox'); msg.innerHTML = ''; }, 3200);
       } catch (err) {
         msg.innerHTML = `<span style="color:var(--danger)">Lỗi: ${escapeHTML(err.message)}</span>`;
       } finally {
@@ -1725,52 +1866,44 @@
       if (!token) return;
 
       const cardEl = document.getElementById(`card-${chId}`);
-      if (cardEl) cardEl.style.opacity = '0.3';
+      if (cardEl) {
+        cardEl.style.opacity = '0.35';
+        cardEl.style.pointerEvents = 'none';
+      }
 
       try {
-        const getUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/channels.txt`;
-        const res = await fetch(getUrl, { headers: { 'Authorization': `Bearer ${token}` } });
-        if (res.status === 401 || res.status === 403) {
-          handleAuthFailure(res.status);
-          throw new Error('Token không hợp lệ hoặc đã hết hạn!');
-        }
-        if (!res.ok) throw new Error('Không thể đọc file channels.txt từ GitHub!');
-
-        const data = await res.json();
-        const currentContent = decodeURIComponent(escape(atob(data.content)));
-        const lines = currentContent.split('\n').map(l => l.trim()).filter(l => l && l !== chId);
-        const updatedContent = lines.join('\n') + '\n';
-
-        const putRes = await fetch(getUrl, {
-          method: 'PUT',
-          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: `Remove ${chId} via Web App [skip ci]`,
-            content: btoa(unescape(encodeURIComponent(updatedContent))),
-            sha: data.sha
-          })
-        });
-        if (!putRes.ok) throw new Error('Ghi file channels.txt thất bại!');
+        await enqueueGitHubFileUpdate(
+          'channels.txt',
+          (currentContent) => {
+            const lines = currentContent.split('\n').map(l => l.trim()).filter(l => l && l !== chId);
+            return lines.length ? (lines.join('\n') + '\n') : '';
+          },
+          `Remove ${chId} via Web App [skip ci]`,
+          token
+        );
 
         if (db && db.channels && db.channels[chId]) {
           delete db.channels[chId];
         }
         if (groupData.channel_map && groupData.channel_map[chId]) {
           delete groupData.channel_map[chId];
-          await saveGroupsToGitHub();
+          saveGroupsToGitHub();
         }
         renderGroupTabs();
         render();
 
-        // Gọi workflow dọn luôn khỏi data.json/state.json.gz trên nhánh main
-        dispatchTrackerWorkflow(token).catch(() => {});
+        // Gộp lệnh gọi workflow nếu người dùng bấm xóa liên tiếp nhiều kênh
+        scheduleWorkflowDispatch(token, 2200);
       } catch (err) {
         alert('Lỗi khi xóa kênh: ' + err.message);
-        if (cardEl) cardEl.style.opacity = '1';
+        if (cardEl) {
+          cardEl.style.opacity = '1';
+          cardEl.style.pointerEvents = 'auto';
+        }
       }
     }
 
-    /* --- CƠ CHẾ ĐỒNG BỘ LIVE CHính XÁC (KHÔNG BỊ HỦY SỚM Ở PHÚT :00/:15/:30/:45) --- */
+    /* --- CƠ CHẾ ĐỒNG BỘ LIVE TỨC THÌ (ĐỌC THẲNG RAW API KHI ĐANG QUÉT + TỰ CHỮA CRON KHI MỞ TAB) --- */
     function updateMetaLabels() {
       if (!db || !db.updated_at) return;
       const dt = new Date(db.updated_at);
@@ -1780,16 +1913,17 @@
 
       const cycleEl = document.getElementById('cycleInfoLabel');
       if (cycleEl) {
+        const ageMins = (Date.now() - dt.getTime()) / 60000;
         const gap = db.scan_gap_minutes || 15;
-        if (gap > 35) {
-          cycleEl.innerHTML = `<span class="gap-warn" title="Cron ngoài (cron-job.org) đang dừng, chỉ còn cron dự phòng của GitHub">⚠ Tần suất thực tế: ~${Math.round(gap / 60 * 10) / 10}h/lần (Bấm ⚡ Quét Ngay hoặc cấp lại Token cron-job)</span>`;
+        if (ageMins > 25 && gap > 35) {
+          cycleEl.innerHTML = `<span class="gap-warn" style="cursor:pointer;" onclick="toggleCronPanel()">⚠ Cron nền >35p/lần (Bấm xem 📡 Cron để bật lịch 15p)</span>`;
         } else {
           cycleEl.textContent = 'Chu kỳ chuẩn: 15 phút (:00, :15, :30, :45)';
         }
       }
     }
 
-    function startActiveSyncWindow(durationSec = 120) {
+    function startActiveSyncWindow(durationSec = 95) {
       const until = Date.now() + durationSec * 1000;
       if (until > syncWindowUntilTs) syncWindowUntilTs = until;
       if (!syncStartTs) syncStartTs = Date.now();
@@ -1804,21 +1938,41 @@
           }
           if (isFetching || document.visibilityState === 'hidden') return;
           isFetching = true;
-          const gotNew = await checkAndApplyNewData();
+          const gotNew = await checkAndApplyNewData(true);
           isFetching = false;
           if (gotNew && pollInterval) {
             clearInterval(pollInterval);
             pollInterval = null;
           }
-        }, 4500);
+        }, 3500);
       }
     }
 
-    async function checkAndApplyNewData() {
+    async function fetchLatestDataJson(preferFastApi = false) {
+      const token = localStorage.getItem('gh_token');
+      if (preferFastApi && token) {
+        try {
+          const apiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/data.json?_=${Date.now()}`;
+          const apiRes = await fetch(apiUrl, {
+            cache: 'no-store',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/vnd.github.raw+json'
+            }
+          });
+          if (apiRes.ok) return await apiRes.json();
+        } catch (_) {}
+      }
+
+      const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return null;
+      return await res.json();
+    }
+
+    async function checkAndApplyNewData(preferFastApi = false) {
       try {
-        const res = await fetch('data.json?t=' + Date.now());
-        if (!res.ok) return false;
-        const newData = await res.json();
+        const newData = await fetchLatestDataJson(preferFastApi);
+        if (!newData || !newData.channels) return false;
 
         if (!db) {
           db = newData;
@@ -1856,7 +2010,7 @@
               isFinishingAnimation = false;
               document.getElementById('timerLabel').textContent = 'Kế tiếp:';
             }, 550);
-          }, 350);
+          }, 300);
 
           return true;
         }
@@ -1866,13 +2020,22 @@
       }
     }
 
-    // Đồng bộ nền nhẹ mỗi 45 giây (vì data.json mới chỉ ~30KB nén) để bắt mọi bản cập nhật bất kể giờ nào
+    // Đồng bộ nền mỗi 40 giây + tự kích hoạt quét ngầm nếu đang mở tab có Token mà dữ liệu cũ >16 phút
     setInterval(async () => {
       if (document.visibilityState === 'hidden' || isFetching || pollInterval) return;
       isFetching = true;
-      await checkAndApplyNewData();
+      await checkAndApplyNewData(false);
       isFetching = false;
-    }, 45000);
+
+      const token = localStorage.getItem('gh_token');
+      if (token && db && db.updated_at) {
+        const ageSec = (Date.now() - new Date(db.updated_at).getTime()) / 1000;
+        const sinceLastAuto = (Date.now() - lastAutoDispatchTs) / 1000;
+        if (ageSec > 16 * 60 && sinceLastAuto > 15 * 60) {
+          dispatchTrackerWorkflow(token).catch(() => {});
+        }
+      }
+    }, 40000);
 
     // Đồng hồ đếm ngược & kích hoạt cửa sổ chờ 120s SAU mỗi mốc :00, :15, :30, :45
     setInterval(() => {
