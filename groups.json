@@ -3,11 +3,13 @@
     "Podcast",
     "Kênh Chính",
     "ALL",
-    "__NONE__"
+    "__NONE__",
+    "Nông Trại"
   ],
   "groups": [
     "Podcast",
-    "Kênh Chính"
+    "Kênh Chính",
+    "Nông Trại"
   ],
   "channel_map": {
     "UCa25HQwhQLumaCep7PVkx5g": "Kênh Chính",
