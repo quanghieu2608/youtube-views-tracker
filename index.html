@@ -581,6 +581,7 @@
     body.privacy-mode .email-note-text,
     body.privacy-mode .radar-ch-link { filter: blur(6px); user-select: none; pointer-events: none; }
     body.privacy-mode .v-title,
+    body.privacy-mode .v-thumb-img,
     body.privacy-mode .radar-v-title { filter: blur(6px); user-select: none; pointer-events: none; }
 
     /* CHẾ ĐỘ THU GỌN THẺ */
@@ -712,17 +713,71 @@
     }
     .btn-del-subtle:hover { border-color: var(--danger); color: var(--danger); }
 
-    .v-list { max-height: 320px; overflow-y: auto; padding-right: 2px; }
+    .v-list { max-height: 360px; overflow-y: auto; padding-right: 2px; }
     .v-list::-webkit-scrollbar { width: 3px; }
     .v-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
-    .v-row { padding: 6px 0; border-bottom: 1px solid #18191f; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .v-row:last-child { border-bottom: none; }
-    .v-title { color: var(--text-main); font-size: 0.74rem; text-decoration: none; line-height: 1.32; flex: 1; }
+    .v-item-wrap { border-bottom: 1px solid #18191f; }
+    .v-item-wrap:last-child { border-bottom: none; }
+    .v-row { padding: 6px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .v-title { color: var(--text-main); font-size: 0.74rem; text-decoration: none; line-height: 1.32; flex: 1; cursor: pointer; }
     .v-title:hover { color: var(--text-bright); }
+    .v-item-wrap.preview-open .v-title,
+    .radar-item.preview-open .radar-v-title { color: var(--text-bright); font-weight: 600; }
     .v-stat-col { text-align: right; flex-shrink: 0; font-size: 0.72rem; }
     .v-delta { font-weight: 700; color: var(--text-bright); }
     .v-delta.zero { color: var(--text-zero); font-weight: 400; }
     .v-sub-total { font-size: 0.61rem; color: var(--text-muted); margin-top: 1px; }
+
+    /* XEM TRƯỚC THUMBNAIL VIDEO (TẢI TRỰC TIẾP TỪ YOUTUBE CDN KHI BẤM) */
+    .v-thumb-preview {
+      display: none;
+      position: relative;
+      margin: 2px 0 8px;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #000;
+    }
+    .v-item-wrap.preview-open .v-thumb-preview,
+    .radar-item.preview-open .v-thumb-preview { display: block; }
+    .v-thumb-link { display: block; position: relative; text-decoration: none; }
+    .v-thumb-img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+    }
+    .v-thumb-badge {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      background: rgba(9, 9, 11, 0.82);
+      color: var(--text-bright);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 0.66rem;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
+    .v-thumb-link:hover .v-thumb-badge { background: #fff; color: #09090b; }
+    .v-thumb-close {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(9, 9, 11, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text-main);
+      font-size: 0.68rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .v-thumb-close:hover { background: #fff; color: #09090b; }
 
     .group-chip-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
     .group-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 5px; padding: 3px 8px; font-size: 0.7rem; color: var(--text-sub); display: inline-flex; align-items: center; gap: 6px; }
@@ -851,12 +906,9 @@
           <span>Kết nối GitHub Token & Nhóm kênh</span>
           <span id="tokenStateText" style="font-size:0.66rem; color:var(--text-muted);"></span>
         </div>
-        <div style="display:flex; gap:6px; margin-bottom:6px;">
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
           <button class="btn-ghost" onclick="configureToken()" style="flex:1;">Cập nhật / Đổi GitHub Token</button>
           <button class="btn-ghost" id="btnScaleModeText" onclick="toggleScaleMode()">Thang biểu đồ: Riêng</button>
-        </div>
-        <div style="display:flex; gap:6px; margin-bottom:10px;">
-          <button class="btn-ghost" id="btnAutoSortSettings" onclick="toggleAutoSort()" style="flex:1; text-align:left;">Tự xếp lại sau khi quét: Bật</button>
         </div>
 
         <div class="settings-subhead" style="margin-top:6px;">
@@ -1561,10 +1613,11 @@
       }
 
       grid.innerHTML = items.slice(0, 20).map((it, i) => `
-        <div class="radar-item">
-          <a class="radar-v-title" href="https://youtu.be/${encodeURIComponent(it.id)}" target="_blank" rel="noopener">
+        <div class="radar-item" data-vid="${escapeHTML(it.id)}">
+          <a class="radar-v-title" href="https://youtu.be/${encodeURIComponent(it.id)}" target="_blank" rel="noopener" onclick="return handleVideoTitleClick(event, '${escapeHTML(it.id)}')">
             ${i + 1}. ${escapeHTML(it.title)}
           </a>
+          <div class="v-thumb-preview"></div>
           <div class="radar-meta">
             <a class="radar-ch-link" href="https://www.youtube.com/channel/${encodeURIComponent(it.chId)}/videos" target="_blank" rel="noopener">
               ${escapeHTML(it.chTitle)}
@@ -1677,23 +1730,17 @@
 
     function updateAutoSortUI() {
       const btnIcon = document.getElementById('btnAutoSortToggle');
-      const btnSet = document.getElementById('btnAutoSortSettings');
       const sortBar = document.getElementById('sortTabsBar');
 
       if (btnIcon) {
-        btnIcon.textContent = autoSortEnabled ? '⇅' : '🔒';
-        btnIcon.classList.toggle('active-tool', !autoSortEnabled);
+        btnIcon.textContent = '⇅';
+        btnIcon.classList.toggle('active-tool', autoSortEnabled);
         btnIcon.title = autoSortEnabled
-          ? 'Đang tự động đẩy kênh view cao lên đầu sau mỗi lần quét (Bấm để khóa cố định vị trí)'
-          : 'Đang khóa cố định vị trí thẻ — không tự nhảy khi có view mới (Bấm để bật lại tự xếp)';
-      }
-      if (btnSet) {
-        btnSet.textContent = autoSortEnabled
-          ? 'Tự xếp lại sau khi quét: Bật (theo View)'
-          : 'Tự xếp lại sau khi quét: Tắt (🔒 Khóa vị trí)';
+          ? 'Tự xếp kênh theo view: ĐANG BẬT (bấm để tắt — khóa vị trí)'
+          : 'Tự xếp kênh theo view: ĐANG TẮT — giữ cố định vị trí (bấm để bật)';
       }
       if (sortBar) {
-        sortBar.style.opacity = autoSortEnabled ? '1' : '0.78';
+        sortBar.style.opacity = autoSortEnabled ? '1' : '0.72';
       }
     }
 
@@ -2036,6 +2083,57 @@
       if (vContainer) vContainer.innerHTML = renderVideos(db.channels[chId], tab);
     }
 
+    function handleVideoTitleClick(event, vid) {
+      const linkEl = event.currentTarget;
+      const wrap = linkEl ? linkEl.closest('.v-item-wrap, .radar-item') : null;
+      if (!wrap) return true;
+
+      // Lần bấm thứ 2 khi thumbnail đang mở => cho phép mở thẳng video trên YouTube
+      if (wrap.classList.contains('preview-open')) {
+        return true;
+      }
+
+      // Lần bấm thứ 1 => chặn mở YouTube, tải thumbnail trực tiếp từ CDN YouTube để xem trước
+      event.preventDefault();
+      event.stopPropagation();
+
+      const parentList = wrap.closest('.v-list, .radar-grid');
+      if (parentList) {
+        parentList.querySelectorAll('.preview-open').forEach(el => {
+          if (el !== wrap) el.classList.remove('preview-open');
+        });
+      }
+
+      const previewBox = wrap.querySelector('.v-thumb-preview');
+      if (previewBox && !previewBox.dataset.loaded) {
+        const safeVid = encodeURIComponent(vid);
+        const hdUrl = `https://i.ytimg.com/vi/${safeVid}/maxresdefault.jpg`;
+        const mqUrl = `https://i.ytimg.com/vi/${safeVid}/mqdefault.jpg`;
+        previewBox.innerHTML = `
+          <a class="v-thumb-link" href="https://youtu.be/${safeVid}" target="_blank" rel="noopener" title="Bấm vào ảnh để xem video trên YouTube">
+            <img class="v-thumb-img" src="${hdUrl}" alt="" referrerpolicy="no-referrer"
+                 onload="if(this.naturalWidth<=120 && !this.dataset.fb){this.dataset.fb='1';this.src='${mqUrl}';}"
+                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${mqUrl}';}">
+            <span class="v-thumb-badge">▶ Mở YouTube ↗</span>
+          </a>
+          <button class="v-thumb-close" onclick="closeVideoPreview(this, event)" title="Đóng xem trước">✕</button>
+        `;
+        previewBox.dataset.loaded = '1';
+      }
+
+      wrap.classList.add('preview-open');
+      return false;
+    }
+
+    function closeVideoPreview(btnEl, event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      const wrap = btnEl ? btnEl.closest('.v-item-wrap, .radar-item') : null;
+      if (wrap) wrap.classList.remove('preview-open');
+    }
+
     function renderVideos(ch, tab = '24h') {
       if (tab === 'revived') {
         const revList = ch.revived_videos || [];
@@ -2043,12 +2141,15 @@
           return '<div style="font-size:0.7rem; color:var(--text-muted); padding:10px 0; text-align:center;">Chưa có video cũ (>14 ngày) tăng đột biến.</div>';
         }
         return revList.slice(0, 20).map((v, i) => `
-          <div class="v-row">
-            <a class="v-title" href="https://youtu.be/${encodeURIComponent(v.id)}" target="_blank" rel="noopener">${i + 1}. ${escapeHTML(v.title)}</a>
-            <div class="v-stat-col mono">
-              <div class="v-delta" style="color:var(--signal-hot);">+${(v.v_delta_24h || 0).toLocaleString()}</div>
-              <div class="v-sub-total">${(v.views || 0).toLocaleString()}</div>
+          <div class="v-item-wrap" data-vid="${escapeHTML(v.id)}">
+            <div class="v-row">
+              <a class="v-title" href="https://youtu.be/${encodeURIComponent(v.id)}" target="_blank" rel="noopener" onclick="return handleVideoTitleClick(event, '${escapeHTML(v.id)}')">${i + 1}. ${escapeHTML(v.title)}</a>
+              <div class="v-stat-col mono">
+                <div class="v-delta" style="color:var(--signal-hot);">+${(v.v_delta_24h || 0).toLocaleString()}</div>
+                <div class="v-sub-total">${(v.views || 0).toLocaleString()}</div>
+              </div>
             </div>
+            <div class="v-thumb-preview"></div>
           </div>
         `).join('');
       }
@@ -2082,12 +2183,15 @@
         }
 
         return `
-          <div class="v-row">
-            <a class="v-title" href="https://youtu.be/${encodeURIComponent(v.id)}" target="_blank" rel="noopener">${i + 1}. ${escapeHTML(v.title)}</a>
-            <div class="v-stat-col mono">
-              <div class="v-delta ${deltaVal > 0 ? '' : 'zero'}" style="${deltaColor}">${fmtPlus(deltaVal)}</div>
-              <div class="v-sub-total">${subLine}</div>
+          <div class="v-item-wrap" data-vid="${escapeHTML(v.id)}">
+            <div class="v-row">
+              <a class="v-title" href="https://youtu.be/${encodeURIComponent(v.id)}" target="_blank" rel="noopener" onclick="return handleVideoTitleClick(event, '${escapeHTML(v.id)}')">${i + 1}. ${escapeHTML(v.title)}</a>
+              <div class="v-stat-col mono">
+                <div class="v-delta ${deltaVal > 0 ? '' : 'zero'}" style="${deltaColor}">${fmtPlus(deltaVal)}</div>
+                <div class="v-sub-total">${subLine}</div>
+              </div>
             </div>
+            <div class="v-thumb-preview"></div>
           </div>
         `;
       }).join('');
