@@ -281,10 +281,22 @@ def interp_views(pts: list, target_ts: float, pub_ts: float = 0.0, tracked_since
     return v0 + ratio * (v1_eff - v0)
 
 
-def parse_channel_entry(raw_line: str):
-    """Phân tách dòng trong channels.txt thành ('id', 'UC...') hoặc ('handle', '@...')."""
+def split_channel_and_email(raw_line: str) -> tuple[str, str]:
+    """Tách định dạng '[Link Kênh], [Mail]' (hoặc phân cách bằng | ; tab)."""
     s = raw_line.strip()
     if not s or s.startswith("#"):
+        return "", ""
+    for sep in (",", "\t", "|", ";"):
+        if sep in s:
+            left, right = s.split(sep, 1)
+            return left.strip(), right.strip()
+    return s, ""
+
+
+def parse_channel_entry(raw_line: str):
+    """Phân tách dòng trong channels.txt thành ('id', 'UC...') hoặc ('handle', '@...')."""
+    s, _ = split_channel_and_email(raw_line)
+    if not s:
         return None
 
     # URL dạng /channel/UC...
@@ -319,9 +331,11 @@ def load_and_resolve_channels(yt: YouTubeClient | None) -> list[str]:
 
     resolved_ids = []
     handle_to_id = {}
+    inline_emails = {}
     rewritten = False
 
     for line in raw_lines:
+        _, inline_mail = split_channel_and_email(line)
         parsed = parse_channel_entry(line)
         if not parsed:
             continue
@@ -329,6 +343,8 @@ def load_and_resolve_channels(yt: YouTubeClient | None) -> list[str]:
         if kind == "id":
             if val not in resolved_ids:
                 resolved_ids.append(val)
+            if inline_mail:
+                inline_emails[val] = inline_mail
             if line != val:
                 rewritten = True
         elif kind == "handle":
@@ -341,6 +357,8 @@ def load_and_resolve_channels(yt: YouTubeClient | None) -> list[str]:
                         print(f"[RESOLVE] {val} -> {cid}")
                         handle_to_id[val] = cid
                         handle_to_id[line] = cid
+                        if inline_mail:
+                            inline_emails[cid] = inline_mail
                         rewritten = True
                         if cid not in resolved_ids:
                             resolved_ids.append(cid)
@@ -355,12 +373,12 @@ def load_and_resolve_channels(yt: YouTubeClient | None) -> list[str]:
         with open(CHANNELS_FILE, "w", encoding="utf-8") as f:
             f.write("\n".join(resolved_ids) + "\n")
 
-    if handle_to_id and os.path.exists(GROUPS_FILE):
+    if (handle_to_id or inline_emails) and os.path.exists(GROUPS_FILE):
         try:
             with open(GROUPS_FILE, "r", encoding="utf-8") as f:
                 gdata = json.load(f)
-            cmap = gdata.get("channel_map", {})
-            emap = gdata.get("channel_emails", {})
+            cmap = gdata.setdefault("channel_map", {})
+            emap = gdata.setdefault("channel_emails", {})
             changed_g = False
             for h_key, cid in handle_to_id.items():
                 if h_key in cmap:
@@ -369,11 +387,15 @@ def load_and_resolve_channels(yt: YouTubeClient | None) -> list[str]:
                 if h_key in emap:
                     emap[cid] = emap.pop(h_key)
                     changed_g = True
+            for cid, mail_val in inline_emails.items():
+                if mail_val and emap.get(cid) != mail_val:
+                    emap[cid] = mail_val
+                    changed_g = True
             if changed_g:
                 with open(GROUPS_FILE, "w", encoding="utf-8") as f:
                     json.dump(gdata, f, ensure_ascii=False, indent=2)
         except Exception as e:
-            print(f"[WARN] Không thể cập nhật handle trong groups.json: {e}")
+            print(f"[WARN] Không thể cập nhật handle/email trong groups.json: {e}")
 
     return resolved_ids
 
@@ -971,9 +993,25 @@ def main():
         print(f"[CLEAN] Xóa kênh đã gỡ khỏi danh sách: {cid}")
         del state["channels"][cid]
 
-    # 2. Lấy metadata toàn bộ kênh trong 1 batch
+    # 2. Lấy metadata toàn bộ kênh trong 1 batch + gom chung danh sách video của mọi kênh để tiết kiệm tối đa Quota API
     print(f"[{now_iso}] Đang quét {len(channel_ids)} kênh (khoảng cách lần trước: {scan_gap_mins:.1f} phút)...")
     channel_meta = batch_get_channel_details(yt, channel_ids)
+
+    playlist_results = {}
+    pooled_video_ids = []
+    for ch_id in channel_ids:
+        if ch_id not in channel_meta:
+            continue
+        uploads_pl = channel_meta[ch_id]["uploads_playlist"]
+        try:
+            v_ids, tok_after = fetch_playlist_video_ids(yt, uploads_pl, max_pages=2)
+            playlist_results[ch_id] = (v_ids, tok_after)
+            pooled_video_ids.extend(v_ids)
+        except Exception as e:
+            print(f"[ERROR] Lỗi đọc playlist kênh {ch_id}: {e}")
+
+    unique_pooled_ids = list(dict.fromkeys(pooled_video_ids))
+    global_recent_stats = batch_get_video_stats(yt, unique_pooled_ids) if unique_pooled_ids else {}
 
     for ch_id in channel_ids:
         if ch_id not in channel_meta:
@@ -1005,6 +1043,9 @@ def main():
             continue
 
         meta = channel_meta[ch_id]
+        if ch_id not in playlist_results:
+            continue
+
         try:
             ch_state = state["channels"].setdefault(
                 ch_id,
@@ -1039,10 +1080,8 @@ def main():
             ch_state["status_note"] = ""
 
             uploads_pl = meta["uploads_playlist"]
-
-            # LUỒNG 1: Quét tối đa 100 video mới nhất (tiết kiệm quota cho kênh ít video)
-            latest_100_ids, token_after_100 = fetch_playlist_video_ids(yt, uploads_pl, max_pages=2)
-            recent_stats = batch_get_video_stats(yt, latest_100_ids) if latest_100_ids else {}
+            latest_100_ids, token_after_100 = playlist_results[ch_id]
+            recent_stats = {vid: global_recent_stats[vid] for vid in latest_100_ids if vid in global_recent_stats}
 
             ch_state["latest_100_ids"] = [vid for vid in latest_100_ids if vid in recent_stats]
             v_hists = ch_state.setdefault("video_histories", {})

@@ -686,7 +686,46 @@
     @media (max-width: 560px) {
       .sum-val { font-size: 0.8rem; }
       .sum-cell + .sum-cell { padding-left: 6px; }
-      #timerLabel, #channelCountMeta, .rel-time-sub { display: none; }
+      #timerLabel, #channelCountMeta, .rel-time-sub, .hide-mobile { display: none; }
+    }
+
+    .bulk-import-zone {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .bulk-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .bulk-textarea {
+      width: 100%;
+      min-height: 92px;
+      max-height: 200px;
+      margin-top: 8px;
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      line-height: 1.45;
+      resize: vertical;
+      outline: none;
+    }
+    .bulk-textarea:focus { border-color: var(--text-sub); }
+    .bulk-preview-bar {
+      margin-top: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.71rem;
+      color: var(--text-sub);
     }
   </style>
 </head>
@@ -707,6 +746,7 @@
       <div class="header-actions">
         <button class="btn-ghost" id="btnScanNow" onclick="triggerManualScan()">Quét</button>
         <button class="btn-ghost" id="btnAddToggle" onclick="toggleExclusivePanel('addChannelBox')">+ Kênh</button>
+        <button class="btn-ghost hide-mobile" onclick="openTxtFilePicker()" title="Nhập hàng loạt kênh từ file .txt định dạng [Link Kênh], [Mail]">Nhập .txt</button>
         <button class="btn-ghost" id="btnSettingsToggle" onclick="toggleExclusivePanel('settingsBox')">Cài đặt</button>
       </div>
     </div>
@@ -715,11 +755,14 @@
     </div>
   </header>
 
-  <!-- HỘP THÊM KÊNH MỚI (CÓ TRƯỜNG MAIL CHÍNH QUẢN LÝ KÊNH) -->
+  <!-- HỘP THÊM KÊNH MỚI (LẺ 1 KÊNH HOẶC NHẬP HÀNG LOẠT TỪ FILE .TXT) -->
   <div class="panel-box" id="addChannelBox">
     <div class="panel-title">
-      <span>Thêm kênh theo dõi mới</span>
-      <button class="link-subtle" onclick="toggleExclusivePanel('addChannelBox')">Đóng ✕</button>
+      <span>Thêm kênh theo dõi</span>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="btn-ghost" onclick="openTxtFilePicker()" style="padding:2px 8px; font-size:0.68rem;">Chọn file .txt</button>
+        <button class="link-subtle" onclick="toggleExclusivePanel('addChannelBox')">Đóng ✕</button>
+      </div>
     </div>
     <div class="form-grid">
       <input type="text" id="channelInput" class="input-clean" placeholder="Link @TenKenh, /channel/UC... hoặc mã UC...">
@@ -728,8 +771,25 @@
       <select id="newChannelGroup" class="select-clean">
         <option value="">Chưa gán nhóm</option>
       </select>
-      <button class="btn-solid" id="btnAdd" onclick="submitNewChannel()">Lưu kênh</button>
+      <button class="btn-solid" id="btnAdd" onclick="submitNewChannel()">Lưu 1 kênh</button>
     </div>
+
+    <!-- KHU VỰC NHẬP HÀNG LOẠT FILE .TXT ([Link Kênh], [Mail]) -->
+    <div class="bulk-import-zone">
+      <input type="file" id="txtFileInput" accept=".txt,.csv" style="display:none;" onchange="handleTxtFileSelected(event)">
+      <div class="bulk-bar">
+        <span style="font-size:0.71rem; color:var(--text-muted);">
+          Nhập hàng loạt định dạng <code class="mono" style="color:var(--text-sub);">[Link Kênh], [Mail]</code> (tự bỏ qua dòng trống; áp dụng nhóm chọn ở trên nếu có)
+        </span>
+        <button class="btn-ghost" onclick="openTxtFilePicker()">Chọn file .txt từ máy...</button>
+      </div>
+      <textarea id="bulkTxtArea" class="bulk-textarea mono" placeholder="Chọn file .txt ở trên hoặc dán nhiều dòng vào đây:&#10;https://www.youtube.com/channel/UC..., mail01@gmail.com&#10;https://www.youtube.com/@TenKenh, mail02@gmail.com" oninput="updateBulkPreview()"></textarea>
+      <div class="bulk-preview-bar">
+        <span id="bulkPreviewInfo" style="color:var(--text-muted);">Chưa có dữ liệu hàng loạt.</span>
+        <button class="btn-solid" id="btnBulkImport" onclick="submitBulkTxtChannels()" disabled>Nhập danh sách</button>
+      </div>
+    </div>
+
     <div class="status-msg" id="statusMsg"></div>
   </div>
 
@@ -1996,6 +2056,194 @@
         alert('Lỗi kích hoạt quét: ' + err.message);
       } finally {
         setTimeout(() => { if (btn) btn.disabled = false; }, 5000);
+      }
+    }
+
+    function parseBulkTxtContent(rawText) {
+      const valid = [];
+      const invalid = [];
+      const seen = new Set();
+
+      (rawText || '').split(/\r?\n/).forEach((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#') || line.startsWith('//')) return;
+
+        let chPart = line;
+        let mailPart = '';
+        let groupPart = '';
+
+        const sepMatch = line.match(/^([^,\t|;]+)[,\t|;](.*)$/);
+        if (sepMatch) {
+          chPart = sepMatch[1].trim();
+          const rest = sepMatch[2].trim();
+          const secondSep = rest.match(/^([^,\t|;]+)[,\t|;](.*)$/);
+          if (secondSep) {
+            mailPart = secondSep[1].trim();
+            groupPart = secondSep[2].trim();
+          } else {
+            mailPart = rest;
+          }
+        }
+
+        const normalized = normalizeChannelInput(chPart);
+        if (!normalized) {
+          invalid.push({ lineNum: idx + 1, raw: line });
+          return;
+        }
+
+        if (seen.has(normalized)) {
+          const prev = valid.find(x => x.id === normalized);
+          if (prev && mailPart) prev.email = mailPart;
+          if (prev && groupPart) prev.group = groupPart;
+          return;
+        }
+        seen.add(normalized);
+        valid.push({ id: normalized, email: mailPart, group: groupPart });
+      });
+
+      return { valid, invalid };
+    }
+
+    function openTxtFilePicker() {
+      const addBox = document.getElementById('addChannelBox');
+      if (addBox && !addBox.classList.contains('active')) {
+        toggleExclusivePanel('addChannelBox');
+      }
+      const fileInp = document.getElementById('txtFileInput');
+      if (fileInp) {
+        fileInp.value = '';
+        fileInp.click();
+      }
+    }
+
+    function handleTxtFileSelected(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const area = document.getElementById('bulkTxtArea');
+        if (area) {
+          area.value = String(reader.result || '');
+          updateBulkPreview(file.name);
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function updateBulkPreview(sourceFileName = '') {
+      const area = document.getElementById('bulkTxtArea');
+      const infoEl = document.getElementById('bulkPreviewInfo');
+      const btn = document.getElementById('btnBulkImport');
+      if (!area || !infoEl || !btn) return;
+
+      const { valid, invalid } = parseBulkTxtContent(area.value);
+      if (!valid.length && !invalid.length) {
+        infoEl.style.color = 'var(--text-muted)';
+        infoEl.textContent = 'Chưa có dữ liệu hàng loạt.';
+        btn.disabled = true;
+        btn.textContent = 'Nhập danh sách';
+        return;
+      }
+
+      const existingIds = new Set(db && db.channels ? Object.keys(db.channels) : []);
+      const newCount = valid.filter(x => !existingIds.has(x.id)).length;
+      const updateCount = valid.length - newCount;
+      const withMailCount = valid.filter(x => !!x.email).length;
+
+      let summary = `${sourceFileName ? `File "${sourceFileName}": ` : ''}Hợp lệ ${valid.length} kênh (${newCount} mới${updateCount > 0 ? `, ${updateCount} cập nhật mail/nhóm` : ''} · ${withMailCount} có mail)`;
+      if (invalid.length > 0) {
+        summary += ` · Bỏ qua ${invalid.length} dòng lỗi (dòng ${invalid.slice(0, 3).map(x => x.lineNum).join(', ')})`;
+      }
+
+      infoEl.style.color = valid.length > 0 ? 'var(--text-bright)' : 'var(--danger)';
+      infoEl.textContent = summary;
+      btn.disabled = valid.length === 0;
+      btn.textContent = valid.length > 0 ? `Nhập ${valid.length} kênh` : 'Nhập danh sách';
+    }
+
+    async function submitBulkTxtChannels() {
+      const area = document.getElementById('bulkTxtArea');
+      const groupSelect = document.getElementById('newChannelGroup');
+      const msg = document.getElementById('statusMsg');
+      const btn = document.getElementById('btnBulkImport');
+      if (!area) return;
+
+      const { valid } = parseBulkTxtContent(area.value);
+      if (!valid.length) return;
+
+      const fallbackGroup = groupSelect ? groupSelect.value : '';
+      const token = getStoredToken();
+      if (!token) return;
+
+      btn.disabled = true;
+      msg.style.color = 'var(--text-sub)';
+      msg.textContent = `Đang lưu ${valid.length} kênh và đồng bộ Mail quản lý lên GitHub...`;
+
+      try {
+        await enqueueGitHubFileUpdate(
+          'channels.txt',
+          (currentContent) => {
+            const lines = currentContent.split('\n').map(l => l.trim()).filter(Boolean);
+            const set = new Set(lines);
+            let added = 0;
+            valid.forEach(item => {
+              if (!set.has(item.id)) {
+                set.add(item.id);
+                lines.push(item.id);
+                added++;
+              }
+            });
+            return added > 0 ? (lines.join('\n') + '\n') : null;
+          },
+          `Import ${valid.length} channels from txt via Web App [skip ci]`,
+          token
+        );
+
+        if (!groupData.channel_map) groupData.channel_map = {};
+        if (!groupData.channel_emails) groupData.channel_emails = {};
+        if (!Array.isArray(groupData.groups)) groupData.groups = [];
+        if (!Array.isArray(groupData.order)) groupData.order = ['ALL', '__NONE__'];
+
+        let metaChanged = false;
+        valid.forEach(item => {
+          if (item.email) {
+            groupData.channel_emails[item.id] = item.email;
+            metaChanged = true;
+          }
+          const grp = item.group || fallbackGroup;
+          if (grp) {
+            if (!groupData.groups.includes(grp)) {
+              groupData.groups.push(grp);
+              groupData.order.push(grp);
+            }
+            groupData.channel_map[item.id] = grp;
+            metaChanged = true;
+          }
+        });
+
+        if (metaChanged) {
+          await saveGroupsToGitHub();
+          renderGroupTabs();
+          renderGroupManageList();
+          render();
+        }
+
+        scheduleWorkflowDispatch(token, 600);
+        msg.style.color = 'var(--signal-live)';
+        msg.textContent = `Đã nhập thành công ${valid.length} kênh kèm Mail! Hệ thống đang quét số liệu mới (~15 giây)...`;
+
+        area.value = '';
+        updateBulkPreview();
+        setTimeout(() => {
+          document.getElementById('addChannelBox')?.classList.remove('active');
+          document.getElementById('btnAddToggle')?.classList.remove('active');
+          msg.textContent = '';
+          msg.style.color = '';
+        }, 3200);
+      } catch (err) {
+        msg.style.color = 'var(--danger)';
+        msg.textContent = 'Lỗi khi nhập danh sách: ' + err.message;
+        btn.disabled = false;
       }
     }
 
