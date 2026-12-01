@@ -562,10 +562,11 @@
     }
     .link-subtle:hover { color: var(--text-bright); background: var(--surface-active); }
 
-    .btn-card-detail {
+    .btn-yt-top {
       background: var(--surface-active);
       border: 1px solid var(--border-strong);
-      color: var(--text-main);
+      color: var(--text-sub);
+      text-decoration: none;
       font-size: 0.71rem;
       font-weight: 600;
       padding: 4px 10px;
@@ -573,6 +574,29 @@
       border-radius: 6px;
       cursor: pointer;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+    }
+    .btn-yt-top:hover {
+      border-color: var(--text-sub);
+      color: var(--text-bright);
+      background: #2c3040;
+    }
+
+    .btn-card-detail {
+      background: var(--surface-active);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      font-size: 0.69rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      min-height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -697,6 +721,9 @@
       line-height: 1.1;
       min-width: 0;
     }
+    .metric-top.metric-top-right {
+      justify-content: flex-end;
+    }
     .metric-inline-main {
       display: inline-flex;
       align-items: baseline;
@@ -749,23 +776,37 @@
     .bar-4-val.has-v-2 { color: rgba(52, 211, 153, 0.85); font-weight: 600; }
     .bar-4-val.has-v-3 { color: var(--signal-live); font-weight: 700; }
 
-    /* DẢI DÀI HẠN GỘP 1 DÒNG NGANG SIÊU MỎNG */
+    /* HÀNG CHÂN THẺ: NÚT CHI TIẾT BÊN TRÁI (DƯỚI 24H) + 4 CHỈ SỐ DÀI HẠN GỌN SANG PHẢI */
     .longterm-row {
-      margin-top: 4px;
-      padding-top: 3px;
-      border-top: 1px solid #18191f;
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px solid #222530;
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
-      gap: 4px;
-      font-size: 0.62rem;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.61rem;
       line-height: 1.15;
     }
+    .lt-stats-group {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 9px;
+    }
     .lt-cell { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
-    .lt-lbl { font-size: 0.54rem; color: var(--text-muted); font-weight: 500; }
-    .lt-num { font-size: 0.64rem; color: var(--text-zero); font-weight: 600; }
+    .lt-lbl { font-size: 0.53rem; color: var(--text-muted); font-weight: 500; }
+    .lt-num { font-size: 0.61rem; color: var(--text-zero); font-weight: 600; }
     .lt-num.has-v { color: var(--text-sub); }
     .lt-num.total-v { color: var(--text-muted); font-weight: 500; }
+    @media (max-width: 560px) {
+      .lt-stats-group { gap: 6px; justify-content: space-between; }
+      .lt-cell { flex-direction: column; align-items: flex-end; gap: 1px; line-height: 1.05; }
+      .lt-lbl { font-size: 0.49rem; }
+      .lt-num { font-size: 0.58rem; }
+    }
 
     .unavailable-box {
       margin-top: 8px;
@@ -2254,8 +2295,7 @@
                   <span class="collapsed-metric mono" style="color:${collapsedColor};">${collapsedText}</span>
                 </div>
                 <div class="head-links" onclick="event.stopPropagation();">
-                  <a class="link-subtle" href="${ytUrl}" target="_blank" rel="noopener" title="Mở kênh YouTube">YT ↗</a>
-                  <button class="btn-card-detail ${isDrawerVisible ? 'is-open' : ''}" onclick="toggleDrawer('${ch.id}')" title="Mở / đóng danh sách video và sóng 60P từng video">${isDrawerVisible ? 'Chi tiết ▴' : 'Chi tiết ▾'}</button>
+                  <a class="btn-yt-top" href="${ytUrl}" target="_blank" rel="noopener" title="Mở nhanh kênh trên YouTube">YouTube ↗</a>
                 </div>
               </div>
 
@@ -2295,12 +2335,11 @@
                 </div>
 
                 <div class="metric-box">
-                  <div class="metric-top">
+                  <div class="metric-top metric-top-right">
                     <div class="metric-inline-main">
                       <span class="m-label">60P</span>
                       <span class="v-num-hero mono ${hero60Cls}">${fmtPlus(v60)}</span>
                     </div>
-                    ${ch.v_15m > 0 ? `<div class="m-sub mono">15P <b style="color:var(--signal-live);">+${ch.v_15m.toLocaleString()}</b></div>` : ''}
                   </div>
                   <div class="bars-4">
                     ${bar15(c1, 0)}${bar15(c2, 1)}${bar15(c3, 2)}${bar15(c4, 3)}
@@ -2310,21 +2349,24 @@
             `}
 
             <div class="longterm-row mono">
-              <div class="lt-cell">
-                <span class="lt-lbl">7N</span>
-                <span class="lt-num ${(d7 || 0) > 0 ? 'has-v' : ''}">${d7 !== null && d7 !== undefined ? fmtPlus(d7) : '-'}</span>
-              </div>
-              <div class="lt-cell">
-                <span class="lt-lbl">30N</span>
-                <span class="lt-num ${(d30 || 0) > 0 ? 'has-v' : ''}">${d30 !== null && d30 !== undefined ? fmtPlus(d30) : '-'}</span>
-              </div>
-              <div class="lt-cell">
-                <span class="lt-lbl">${d90Label}</span>
-                <span class="lt-num ${(d90 || 0) > 0 ? 'has-v' : ''}">${d90 !== null && d90 !== undefined ? fmtPlus(d90) : '-'}</span>
-              </div>
-              <div class="lt-cell">
-                <span class="lt-lbl">Tổng</span>
-                <span class="lt-num total-v">${(ch.total_channel_views || 0).toLocaleString()}</span>
+              ${!isDead ? `<button class="btn-card-detail ${isDrawerVisible ? 'is-open' : ''}" onclick="toggleDrawer('${ch.id}')" title="Mở / đóng danh sách video và sóng 60P từng video">${isDrawerVisible ? 'Chi tiết ▴' : 'Chi tiết ▾'}</button>` : ''}
+              <div class="lt-stats-group">
+                <div class="lt-cell">
+                  <span class="lt-lbl">7N</span>
+                  <span class="lt-num ${(d7 || 0) > 0 ? 'has-v' : ''}">${d7 !== null && d7 !== undefined ? fmtPlus(d7) : '-'}</span>
+                </div>
+                <div class="lt-cell">
+                  <span class="lt-lbl">30N</span>
+                  <span class="lt-num ${(d30 || 0) > 0 ? 'has-v' : ''}">${d30 !== null && d30 !== undefined ? fmtPlus(d30) : '-'}</span>
+                </div>
+                <div class="lt-cell">
+                  <span class="lt-lbl">${d90Label}</span>
+                  <span class="lt-num ${(d90 || 0) > 0 ? 'has-v' : ''}">${d90 !== null && d90 !== undefined ? fmtPlus(d90) : '-'}</span>
+                </div>
+                <div class="lt-cell">
+                  <span class="lt-lbl">Tổng</span>
+                  <span class="lt-num total-v">${(ch.total_channel_views || 0).toLocaleString()}</span>
+                </div>
               </div>
             </div>
           </div>
