@@ -646,6 +646,7 @@ def compute_channel_public_metrics(
             "views": curr_v,
             "v_15m": d_c4,
             "v_60m": vid_60m,
+            "slices_15m": [d_c1, d_c2, d_c3, d_c4],
             "v_24h": vid_24h,
             "v_48h": vid_48h,
             "published_at": pub_at,
@@ -659,6 +660,8 @@ def compute_channel_public_metrics(
                 "title": meta.get("title", ""),
                 "views": curr_v,
                 "v_delta_24h": vid_24h,
+                "v_60m": vid_60m,
+                "slices_15m": [d_c1, d_c2, d_c3, d_c4],
                 "published_at": pub_at,
             }
 

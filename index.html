@@ -9,24 +9,25 @@
   <title>YouTube Views Radar</title>
   <style>
     :root {
-      --bg: #09090b;
-      --surface: #111114;
-      --surface-sub: #0c0c0f;
-      --surface-active: #1f2026;
-      --border: #202127;
-      --border-strong: #32343e;
+      --bg: #050608;
+      --surface: #161820;
+      --surface-collapsed: #101218;
+      --surface-sub: #0d0f15;
+      --surface-active: #252834;
+      --border: #2a2e3b;
+      --border-strong: #3e4456;
 
-      --text-zero: #383b44;
-      --text-muted: #686d78;
-      --text-sub: #9ca3af;
-      --text-main: #e4e6eb;
+      --text-zero: #434754;
+      --text-muted: #767c8a;
+      --text-sub: #a6adba;
+      --text-main: #e6e8ed;
       --text-bright: #ffffff;
 
       /* Chỉ dùng màu cho tín hiệu View đang chạy & Nổ View */
       --signal-live: #34d399;
       --signal-hot: #fb923c;
       --signal-hot-bg: rgba(251, 146, 60, 0.12);
-      --signal-hot-border: rgba(251, 146, 60, 0.42);
+      --signal-hot-border: rgba(251, 146, 60, 0.45);
       --danger: #ef4444;
     }
 
@@ -385,14 +386,14 @@
       padding: 4px 7px;
       border-radius: 6px;
       font-size: 0.68rem;
-      width: 78px;
+      width: 62px;
       outline: none;
       transition: width 0.18s ease;
     }
     @media (min-width: 760px) {
       .search-mini { width: 135px; }
     }
-    .search-mini:focus { border-color: var(--border-strong); width: 135px; }
+    .search-mini:focus { border-color: var(--border-strong); width: 130px; }
     @media (min-width: 760px) {
       .search-mini:focus { width: 185px; }
     }
@@ -402,23 +403,51 @@
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text-muted);
-      width: 26px;
-      height: 25px;
+      width: 27px;
+      height: 27px;
       border-radius: 6px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       cursor: pointer;
     }
     .btn-icon:hover, .btn-icon.active-tool { color: var(--text-bright); border-color: var(--border-strong); background: var(--surface-active); }
+
+    .btn-mode-3 {
+      background: var(--surface-active);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      height: 27px;
+      padding: 0 9px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .btn-mode-3:hover { color: var(--text-bright); border-color: var(--text-sub); }
+    .btn-mode-3.mode-full {
+      background: #2f3548;
+      border-color: #6b7280;
+      color: var(--text-bright);
+    }
+    .btn-mode-3.mode-collapsed {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text-sub);
+    }
 
     /* DANH SÁCH THẺ KÊNH */
     #swipeWrapper { width: 100%; overflow: hidden; position: relative; touch-action: pan-y; }
     #appContainer {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 10px;
       width: 100%;
       min-height: 220px;
       will-change: transform, opacity;
@@ -426,25 +455,31 @@
     #appContainer.is-snapping { transition: transform 0.22s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.22s ease; }
 
     @media (min-width: 820px) {
-      #appContainer { display: grid; grid-template-columns: repeat(2, 1fr); align-items: start; gap: 8px; }
+      #appContainer { display: grid; grid-template-columns: repeat(2, 1fr); align-items: start; gap: 11px; }
     }
     @media (min-width: 1260px) {
-      #appContainer { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; gap: 8px; }
+      #appContainer { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; gap: 11px; }
     }
 
-    /* THẺ KÊNH SIÊU GỌN CHIỀU CAO NHƯNG GIỮ CỘT SÓNG CAO RÕ */
+    /* THẺ KÊNH TÁCH BẠCH RÕ RỆT KHỎI NỀN TRANG KHI MỞ BUNG */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 9px 5px;
+      border-radius: 9px;
+      padding: 7px 10px 6px;
       width: 100%;
-      transition: border-color 0.15s ease;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     }
-    .card:hover { border-color: #2b2d36; }
+    .card:hover { border-color: var(--border-strong); }
+    .card.has-drawer-open {
+      background: #191c26;
+      border-color: #4b5268;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    }
     .card.card-hot {
       border-color: var(--signal-hot-border);
-      box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.08);
+      box-shadow: 0 3px 12px rgba(251, 146, 60, 0.1);
     }
     .card.card-quiet .ch-title { color: var(--text-sub); }
     .card.card-unavailable { border-style: dashed; opacity: 0.65; }
@@ -513,19 +548,45 @@
       text-overflow: ellipsis;
     }
 
-    .head-links { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .head-links { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .link-subtle {
       color: var(--text-muted);
       text-decoration: none;
-      font-size: 0.64rem;
+      font-size: 0.67rem;
       font-weight: 500;
-      padding: 1px 4px;
-      border-radius: 4px;
+      padding: 3px 6px;
+      border-radius: 5px;
       background: transparent;
       border: none;
       cursor: pointer;
     }
     .link-subtle:hover { color: var(--text-bright); background: var(--surface-active); }
+
+    .btn-card-detail {
+      background: var(--surface-active);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      font-size: 0.71rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      min-height: 27px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+    }
+    .btn-card-detail:hover {
+      border-color: var(--text-sub);
+      color: var(--text-bright);
+    }
+    .btn-card-detail.is-open {
+      background: #2f3548;
+      border-color: #6b7280;
+      color: var(--text-bright);
+    }
 
     /* DÒNG META PHỤ + GHI CHÚ MAIL QUẢN LÝ (SÁT GỌN) */
     .card-meta-row {
@@ -600,7 +661,12 @@
 
     /* CHẾ ĐỘ THU GỌN THẺ */
     .collapsed-metric { display: none; font-size: 0.75rem; font-weight: 700; margin-left: auto; padding-right: 4px; white-space: nowrap; }
-    .card.is-collapsed { padding: 6px 9px; }
+    .card.is-collapsed {
+      padding: 6px 9px;
+      background: var(--surface-collapsed);
+      border-color: #21242f;
+      box-shadow: none;
+    }
     .card.is-collapsed .collapsed-metric { display: inline-block; }
     .card.is-collapsed .card-body,
     .card.is-collapsed .video-drawer,
@@ -711,12 +777,12 @@
     }
 
     /* NGĂN VIDEO CHI TIẾT */
-    .video-drawer { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; display: none; }
+    .video-drawer { margin-top: 8px; border-top: 1px solid var(--border-strong); padding-top: 8px; display: none; }
     .video-drawer.open { display: block; }
     .drawer-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
     .mini-tabs { display: flex; gap: 2px; background: var(--surface-sub); padding: 2px; border-radius: 6px; border: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
     .mini-tabs::-webkit-scrollbar { display: none; }
-    .btn-mini-tab { background: transparent; border: none; color: var(--text-muted); padding: 3px 7px; font-size: 0.64rem; font-weight: 500; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+    .btn-mini-tab { background: transparent; border: none; color: var(--text-muted); padding: 4px 8px; font-size: 0.65rem; font-weight: 500; border-radius: 4px; cursor: pointer; white-space: nowrap; }
     .btn-mini-tab.active { background: var(--surface-active); color: var(--text-bright); font-weight: 600; }
 
     .btn-del-subtle {
@@ -730,22 +796,23 @@
     }
     .btn-del-subtle:hover { border-color: var(--danger); color: var(--danger); }
 
-    .v-list { max-height: 430px; overflow-y: auto; padding-right: 2px; }
+    /* HIỂN THỊ VỪA ĐẸP 3 VIDEO, CUỘN ĐỂ XEM TIẾP */
+    .v-list { max-height: 368px; overflow-y: auto; padding-right: 2px; }
     .v-list::-webkit-scrollbar { width: 3px; }
     .v-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
 
-    /* MỖI VIDEO CHIA ĐÔI KHUNG: TRÁI ~47% THUMBNAIL 16:9 (CHỐNG BẤM NHẦM), PHẢI ~53% TIÊU ĐỀ + SỐ LIỆU + 1 NÚT XEM */
+    /* MỖI VIDEO CHIA ĐÔI KHUNG: TRÁI ~45% THUMBNAIL 16:9 (CHỐNG BẤM NHẦM), PHẢI ~55% TIÊU ĐỀ + SÓNG 60P RIÊNG + 1 NÚT XEM */
     .v-card-row {
       display: flex;
       gap: 9px;
       padding: 7px 0;
-      border-bottom: 1px solid #18191f;
+      border-bottom: 1px solid #242733;
       align-items: stretch;
     }
     .v-card-row:last-child { border-bottom: none; padding-bottom: 2px; }
     .v-thumb-col {
-      flex: 0 0 47%;
-      max-width: 205px;
+      flex: 0 0 45%;
+      max-width: 196px;
       border-radius: 6px;
       overflow: hidden;
       border: 1px solid var(--border);
@@ -766,15 +833,15 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 5px;
+      gap: 4px;
     }
     .v-title-plain {
       color: var(--text-main);
-      font-size: 0.72rem;
-      line-height: 1.3;
+      font-size: 0.7rem;
+      line-height: 1.26;
       font-weight: 500;
       display: -webkit-box;
-      -webkit-line-clamp: 3;
+      -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
       word-break: break-word;
@@ -784,10 +851,105 @@
       font-weight: 600;
       margin-right: 3px;
     }
+
+    /* BỘ CỘT SÓNG 60P (4 x 15P) RIÊNG CHO TỪNG VIDEO */
+    .v-wave-box {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 6px 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .v-wave-box.v-wave-fallback {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 6px;
+    }
+    .v-wave-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px;
+      font-size: 0.56rem;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+    .v-wave-lbl b {
+      color: var(--text-zero);
+      font-weight: 600;
+    }
+    .v-wave-lbl b.is-live {
+      color: var(--signal-live);
+      font-weight: 700;
+    }
+    .v-tab-metric {
+      font-size: 0.58rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .v-tab-metric b {
+      color: var(--text-bright);
+      font-weight: 700;
+    }
+    .v-tab-metric b.zero {
+      color: var(--text-zero);
+      font-weight: 400;
+    }
+    .v-bars-4 {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 27px;
+      width: 100%;
+    }
+    .v-bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      height: 100%;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+    .v-bar-track {
+      width: 100%;
+      height: 18px;
+      display: flex;
+      align-items: flex-end;
+      border-bottom: 1px solid #20232e;
+    }
+    .v-bar-fill {
+      width: 100%;
+      background: #646f84;
+      border-radius: 1.5px 1.5px 0 0;
+      min-height: 0;
+    }
+    .v-bar-fill.is-latest {
+      background: var(--signal-live);
+    }
+    .v-bar-val {
+      font-size: 0.48rem;
+      color: var(--text-zero);
+      margin-top: 1px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .v-bar-val.has-v {
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+    .v-bar-val.has-v-latest {
+      color: var(--signal-live);
+      font-weight: 700;
+    }
+
     .v-footer-row {
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: center;
       gap: 6px;
       margin-top: auto;
     }
@@ -795,9 +957,8 @@
     .v-delta { font-size: 0.75rem; font-weight: 700; color: var(--text-bright); line-height: 1.15; }
     .v-delta.zero { color: var(--text-zero); font-weight: 400; }
     .v-sub-total {
-      font-size: 0.6rem;
+      font-size: 0.59rem;
       color: var(--text-muted);
-      margin-top: 1px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -809,14 +970,14 @@
       background: var(--surface-sub);
       border: 1px solid var(--border-strong);
       color: var(--text-sub);
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 5px;
       font-size: 0.62rem;
       font-weight: 600;
       text-decoration: none;
       white-space: nowrap;
       flex-shrink: 0;
-      line-height: 1.4;
+      line-height: 1.45;
       transition: all 0.14s ease;
     }
     .btn-watch-yt:hover {
@@ -1044,7 +1205,7 @@
       <input type="text" id="searchInput" class="search-mini" placeholder="Tìm..." oninput="render()">
       <button class="btn-icon" id="btnAutoSortToggle" onclick="toggleAutoSort()" title="Bật/Tắt tự nhảy vị trí sau mỗi lần quét">⇅</button>
       <button class="btn-icon" id="btnEyeToggle" onclick="togglePrivacyMode()" title="Làm mờ tên kênh, mail quản lý và tên video">👁</button>
-      <button class="btn-icon" id="btnFoldToggle" onclick="toggleAllCards()" title="Thu gọn / Mở rộng thẻ">▲</button>
+      <button class="btn-mode-3" id="btnFoldToggle" onclick="toggleAllCards()" title="Bấm đổi 3 nấc: Thu gọn hết → Mở sóng view → Mở đủ kèm 3 video">Sóng 2/3</button>
     </div>
   </div>
 
@@ -1080,6 +1241,8 @@
 
     const channelVideoTabState = {};
     const openDrawersSet = new Set();
+    let allFoldLevel = 1; // 0 = Thu gọn hết, 1 = Dạng vừa (sóng view), 2 = Mở đủ (+ 3 video)
+    let allFoldNextStep = 0; // Lần bấm 1 -> Thu gọn (0), Lần 2 -> Dạng vừa sóng (1), Lần 3 -> Mở đủ + 3 video (2)
 
     let groupData = {
       order: ["ALL", "__NONE__", "Podcast", "Kênh Chính"],
@@ -1104,6 +1267,15 @@
     function fmtPlus(val) {
       const n = Number(val || 0);
       return n > 0 ? `+${n.toLocaleString()}` : '0';
+    }
+
+    function fmtShortDate(isoStr) {
+      if (!isoStr || isoStr.length < 10) return '';
+      const y = isoStr.slice(0, 4);
+      const m = isoStr.slice(5, 7);
+      const d = isoStr.slice(8, 10);
+      const currY = String(new Date().getFullYear());
+      return y === currY ? `${d}/${m}` : `${d}/${m}/${y.slice(2)}`;
     }
 
     function decodeBase64UTF8(b64) {
@@ -1274,6 +1446,7 @@
         localStorage.setItem('yt_pinned_order', JSON.stringify(pinnedChannelOrder));
       }
       updateAutoSortUI();
+      updateAllFoldBtnUI();
     }
 
     function refreshEmailSuggestions() {
@@ -1731,25 +1904,71 @@
       catch (e) { return {}; }
     }
 
+    function updateAllFoldBtnUI() {
+      const btn = document.getElementById('btnFoldToggle');
+      if (!btn) return;
+      btn.classList.remove('mode-collapsed', 'mode-full');
+      if (allFoldLevel === 0) {
+        btn.textContent = 'Gọn 1/3';
+        btn.classList.add('mode-collapsed');
+        btn.title = 'Đang thu gọn hết (1/3) — Bấm để mở dạng vừa xem sóng (2/3)';
+      } else if (allFoldLevel === 2) {
+        btn.textContent = 'Đủ 3/3';
+        btn.classList.add('mode-full');
+        btn.title = 'Đang mở đủ kèm 3 video (3/3) — Bấm để thu gọn hết (1/3)';
+      } else {
+        btn.textContent = 'Sóng 2/3';
+        btn.title = allFoldNextStep === 2
+          ? 'Đang xem sóng view (2/3) — Bấm để mở đủ kèm 3 video (3/3)'
+          : 'Đang xem sóng view (2/3) — Bấm lần 1 để thu gọn hết (1/3)';
+      }
+    }
+
     function toggleCollapse(chId, event) {
       if (event) event.stopPropagation();
       const collapsedMap = getCollapsedChannels();
-      if (collapsedMap[chId]) delete collapsedMap[chId];
-      else collapsedMap[chId] = true;
+      if (collapsedMap[chId]) {
+        // Mở lại thẻ về trạng thái dạng vừa (box xem sóng view, video đã thu gọn)
+        delete collapsedMap[chId];
+        openDrawersSet.delete(chId);
+      } else {
+        // Thu gọn thẻ đồng thời đóng luôn phần xem video bên trong
+        collapsedMap[chId] = true;
+        openDrawersSet.delete(chId);
+      }
       localStorage.setItem('collapsed_channels', JSON.stringify(collapsedMap));
       render();
     }
 
     function toggleAllCards() {
       if (!db || !db.channels) return;
-      const collapsedMap = getCollapsedChannels();
       const allIds = Object.keys(db.channels);
-      const nextFold = !(allIds.length > 0 && allIds.every(id => !!collapsedMap[id]));
       const nextMap = {};
-      if (nextFold) allIds.forEach(id => nextMap[id] = true);
+
+      if (allFoldNextStep === 0) {
+        // Nấc 1: Thu gọn TẤT CẢ thẻ kênh + đóng sạch phần xem video của từng kênh
+        allIds.forEach(id => { nextMap[id] = true; });
+        openDrawersSet.clear();
+        allFoldLevel = 0;
+        allFoldNextStep = 1;
+      } else if (allFoldNextStep === 1) {
+        // Nấc 2: Mở bung TẤT CẢ dạng vừa (chỉ xem box sóng view, video đóng sạch)
+        openDrawersSet.clear();
+        allFoldLevel = 1;
+        allFoldNextStep = 2;
+      } else {
+        // Nấc 3: Mở TẤT CẢ kênh + bung luôn phần video bên trong (3 video)
+        openDrawersSet.clear();
+        allIds.forEach(id => {
+          const c = db.channels[id];
+          if (c && c.status !== 'unavailable') openDrawersSet.add(id);
+        });
+        allFoldLevel = 2;
+        allFoldNextStep = 0;
+      }
+
       localStorage.setItem('collapsed_channels', JSON.stringify(nextMap));
-      const btn = document.getElementById('btnFoldToggle');
-      if (btn) btn.innerText = nextFold ? '▼' : '▲';
+      updateAllFoldBtnUI();
       render();
     }
 
@@ -1816,6 +2035,7 @@
       }
 
       updateAutoSortUI();
+      updateAllFoldBtnUI();
       saveGroupsToGitHub();
       render();
     }
@@ -1973,7 +2193,7 @@
         const d90 = ch.v_90d;
         const d90Label = (ch.d90_days && ch.d90_days < 85) ? `${ch.d90_days}N` : '90N';
 
-        const activeVTab = channelVideoTabState[ch.id] || '24h';
+        const activeVTab = channelVideoTabState[ch.id] || 'latest';
         const safeChTitle = escapeHTML(ch.title || ch.id);
         const currentGroup = groupMap[ch.id] || '';
         const ownerEmail = (emailMap[ch.id] || '').trim();
@@ -1998,8 +2218,9 @@
         const collapsedColor = isDead ? 'var(--text-muted)' : (v24 > 0 ? 'var(--text-bright)' : 'var(--text-zero)');
         const collapsedText = isDead ? 'Mất tín hiệu' : fmtPlus(v24);
 
+        const isDrawerVisible = !isCollapsed && isDrawerOpen;
         const card = document.createElement('div');
-        card.className = `card ${isHot ? 'card-hot' : ''} ${isQuiet ? 'card-quiet' : ''} ${isDead ? 'card-unavailable' : ''} ${isCollapsed ? 'is-collapsed' : ''}`;
+        card.className = `card ${isHot ? 'card-hot' : ''} ${isQuiet ? 'card-quiet' : ''} ${isDead ? 'card-unavailable' : ''} ${isCollapsed ? 'is-collapsed' : ''} ${isDrawerVisible ? 'has-drawer-open' : ''}`;
         card.id = `card-${ch.id}`;
 
         const ytUrl = `https://www.youtube.com/channel/${encodeURIComponent(ch.id)}/videos`;
@@ -2025,7 +2246,7 @@
                 </div>
                 <div class="head-links" onclick="event.stopPropagation();">
                   <a class="link-subtle" href="${ytUrl}" target="_blank" rel="noopener" title="Mở kênh YouTube">YT ↗</a>
-                  <button class="link-subtle" onclick="toggleDrawer('${ch.id}')">Video ▾</button>
+                  <button class="btn-card-detail ${isDrawerVisible ? 'is-open' : ''}" onclick="toggleDrawer('${ch.id}')" title="Mở / đóng danh sách video và sóng 60P từng video">${isDrawerVisible ? 'Chi tiết ▴' : 'Chi tiết ▾'}</button>
                 </div>
               </div>
 
@@ -2099,19 +2320,19 @@
             </div>
           </div>
 
-          <div class="video-drawer ${isDrawerOpen ? 'open' : ''}" id="box-${ch.id}">
+          <div class="video-drawer ${isDrawerVisible ? 'open' : ''}" id="box-${ch.id}">
             <div class="drawer-bar">
               <div class="mini-tabs">
+                <button class="btn-mini-tab ${activeVTab === 'latest' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', 'latest')">Mới đăng</button>
                 <button class="btn-mini-tab ${activeVTab === '24h' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', '24h')">24H</button>
                 <button class="btn-mini-tab ${activeVTab === '60m' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', '60m')">60P</button>
                 <button class="btn-mini-tab ${activeVTab === '48h' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', '48h')">48H</button>
-                <button class="btn-mini-tab ${activeVTab === 'latest' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', 'latest')">Mới đăng</button>
                 <button class="btn-mini-tab ${activeVTab === 'revived' ? 'active' : ''}" onclick="switchVideoTab('${ch.id}', 'revived')">Cũ lên (${(ch.revived_videos || []).length})</button>
               </div>
               <button class="btn-del-subtle btn-del-action">Xóa kênh</button>
             </div>
             <div class="v-list" id="v-list-${ch.id}">
-              ${isDrawerOpen ? renderVideos(ch, activeVTab) : ''}
+              ${isDrawerVisible ? renderVideos(ch, activeVTab) : ''}
             </div>
           </div>
         `;
@@ -2130,6 +2351,13 @@
 
         container.appendChild(card);
       });
+
+      // Đồng bộ trạng thái nút 3 nấc nếu toàn bộ thẻ đang thu gọn từ trước
+      if (allChannels.length > 0 && allChannels.every(c => !!collapsedMap[c.id])) {
+        allFoldLevel = 0;
+        allFoldNextStep = 1;
+        updateAllFoldBtnUI();
+      }
     }
 
     function switchVideoTab(chId, tab) {
@@ -2142,8 +2370,44 @@
       if (vContainer) vContainer.innerHTML = renderVideos(db.channels[chId], tab);
     }
 
-    function renderVideoCardRow(vid, rank, title, deltaHtml, subLine) {
+    function renderVideoCardRow(vid, rank, title, tabMetricHtml, subLine, slices15m, chMax15, v60m) {
       const safeVid = encodeURIComponent(vid || '');
+      let waveHtml = '';
+      if (Array.isArray(slices15m) && slices15m.length === 4) {
+        const scaleMax = Math.max(1, chMax15 || 1, ...slices15m);
+        const total60 = v60m !== undefined ? v60m : slices15m.reduce((a, b) => a + b, 0);
+        const barsHtml = slices15m.map((val, idx) => {
+          const isLast = idx === 3;
+          const h = val > 0 ? Math.max(12, Math.min(100, (val / scaleMax) * 100)) : 0;
+          const valCls = val > 0 ? (isLast ? 'has-v-latest' : 'has-v') : '';
+          return `
+            <div class="v-bar-col">
+              <div class="v-bar-track">
+                <div class="v-bar-fill ${isLast && val > 0 ? 'is-latest' : ''}" style="height:${h.toFixed(1)}%;"></div>
+              </div>
+              <span class="v-bar-val mono ${valCls}">${val > 0 ? '+' + val.toLocaleString() : '0'}</span>
+            </div>
+          `;
+        }).join('');
+
+        waveHtml = `
+          <div class="v-wave-box" title="Sóng 60P của riêng video (so tỷ lệ với đỉnh 15P ngoài kênh: ${scaleMax.toLocaleString()})">
+            <div class="v-wave-head mono">
+              <span class="v-wave-lbl">60P <b class="${total60 > 0 ? 'is-live' : ''}">${fmtPlus(total60)}</b></span>
+              ${tabMetricHtml}
+            </div>
+            <div class="v-bars-4">${barsHtml}</div>
+          </div>
+        `;
+      } else {
+        waveHtml = `
+          <div class="v-wave-box v-wave-fallback mono">
+            ${tabMetricHtml}
+            <span style="font-size:0.55rem; color:var(--text-muted);">Video cũ · quét 3h</span>
+          </div>
+        `;
+      }
+
       return `
         <div class="v-card-row" data-vid="${escapeHTML(vid)}">
           <div class="v-thumb-col">
@@ -2151,11 +2415,9 @@
           </div>
           <div class="v-info-col">
             <div class="v-title-plain"><span class="v-rank">${rank}.</span>${escapeHTML(title)}</div>
+            ${waveHtml}
             <div class="v-footer-row">
-              <div class="v-metrics mono">
-                ${deltaHtml}
-                <div class="v-sub-total">${subLine}</div>
-              </div>
+              <div class="v-sub-total mono">${subLine}</div>
               <a class="btn-watch-yt" href="https://youtu.be/${safeVid}" target="_blank" rel="noopener" title="Mở video trên YouTube">Xem ↗</a>
             </div>
           </div>
@@ -2163,16 +2425,21 @@
       `;
     }
 
-    function renderVideos(ch, tab = '24h') {
+    function renderVideos(ch, tab = 'latest') {
+      const chSlices15 = ch.slices_15m || [0, 0, 0, 0];
+      const chMax15 = Math.max(1, ...chSlices15);
+
       if (tab === 'revived') {
         const revList = ch.revived_videos || [];
         if (!revList.length) {
           return '<div style="font-size:0.7rem; color:var(--text-muted); padding:10px 0; text-align:center;">Chưa có video cũ (>14 ngày) tăng đột biến.</div>';
         }
         return revList.slice(0, 20).map((v, i) => {
-          const deltaHtml = `<div class="v-delta" style="color:var(--signal-hot);">+${(v.v_delta_24h || 0).toLocaleString()}</div>`;
-          const subLine = `${(v.views || 0).toLocaleString()} view`;
-          return renderVideoCardRow(v.id, i + 1, v.title, deltaHtml, subLine);
+          const tabMetricHtml = `<span class="v-tab-metric">24H <b style="color:var(--signal-hot);">+${(v.v_delta_24h || 0).toLocaleString()}</b></span>`;
+          const datePart = v.published_at ? `${fmtShortDate(v.published_at)} · ` : '';
+          const subLine = `${datePart}${(v.views || 0).toLocaleString()} view`;
+          const vSlices = Array.isArray(v.slices_15m) && v.slices_15m.length === 4 ? v.slices_15m : null;
+          return renderVideoCardRow(v.id, i + 1, v.title, tabMetricHtml, subLine, vSlices, chMax15, v.v_60m);
         }).join('');
       }
 
@@ -2188,35 +2455,43 @@
       else vCopy.sort((a, b) => (b.v_48h || 0) - (a.v_48h || 0) || (b.views || 0) - (a.views || 0));
 
       return vCopy.slice(0, 25).map((v, i) => {
-        let deltaVal = 0;
-        let deltaColor = '';
-        let subLine = `${(v.views || 0).toLocaleString()} view`;
+        const vSlices = Array.isArray(v.slices_15m) && v.slices_15m.length === 4
+          ? v.slices_15m
+          : [0, 0, 0, v.v_15m || 0];
+        const v60 = v.v_60m !== undefined ? v.v_60m : vSlices.reduce((a, b) => a + b, 0);
 
-        if (tab === 'latest') {
-          deltaVal = v.v_24h || 0;
-          subLine = `${v.published_at ? v.published_at.slice(0, 10) + ' · ' : ''}${(v.views || 0).toLocaleString()}`;
-        } else if (tab === '60m') {
-          deltaVal = v.v_60m || 0;
-          if (deltaVal > 0) deltaColor = 'color:var(--signal-live);';
-        } else if (tab === '24h') {
-          deltaVal = v.v_24h || 0;
-        } else {
+        let metricLbl = '24H';
+        let deltaVal = v.v_24h || 0;
+        let deltaStyle = '';
+        if (tab === '48h') {
+          metricLbl = '48H';
           deltaVal = v.v_48h || 0;
+        } else if (tab === '60m') {
+          metricLbl = '15P';
+          deltaVal = v.v_15m || 0;
+          if (deltaVal > 0) deltaStyle = 'color:var(--signal-live);';
         }
 
-        const deltaHtml = `<div class="v-delta ${deltaVal > 0 ? '' : 'zero'}" style="${deltaColor}">${fmtPlus(deltaVal)}</div>`;
-        return renderVideoCardRow(v.id, i + 1, v.title, deltaHtml, subLine);
+        const tabMetricHtml = `<span class="v-tab-metric">${metricLbl} <b class="${deltaVal > 0 ? '' : 'zero'}" style="${deltaStyle}">${fmtPlus(deltaVal)}</b></span>`;
+        const datePart = v.published_at ? `${fmtShortDate(v.published_at)} · ` : '';
+        const subLine = `${datePart}${(v.views || 0).toLocaleString()} view`;
+
+        return renderVideoCardRow(v.id, i + 1, v.title, tabMetricHtml, subLine, vSlices, chMax15, v60);
       }).join('');
     }
 
     function toggleDrawer(chId) {
       const collapsedMap = getCollapsedChannels();
-      if (collapsedMap[chId]) {
+      const wasCollapsed = !!collapsedMap[chId];
+      if (wasCollapsed) {
         delete collapsedMap[chId];
         localStorage.setItem('collapsed_channels', JSON.stringify(collapsedMap));
+        openDrawersSet.add(chId);
+      } else if (openDrawersSet.has(chId)) {
+        openDrawersSet.delete(chId);
+      } else {
+        openDrawersSet.add(chId);
       }
-      if (openDrawersSet.has(chId)) openDrawersSet.delete(chId);
-      else openDrawersSet.add(chId);
       render();
     }
 
@@ -2901,6 +3176,7 @@
       if (scaleEl) scaleEl.textContent = useGlobalScale ? 'Thang sóng: Chung (đang mở)' : 'Thang sóng: Riêng từng kênh';
 
       updateAutoSortUI();
+      updateAllFoldBtnUI();
 
       document.querySelectorAll('#sortTabsBar .btn-sort').forEach(b => {
         b.classList.toggle('active', b.dataset.sort === sortMode);
