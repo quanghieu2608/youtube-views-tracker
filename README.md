@@ -1,28 +1,28 @@
 # 📊 YouTube Public Views Radar (Multi-Channel Tracker)
-*Cập nhật tự động: `2026-12-02 07:15:41 UTC`*
+*Cập nhật tự động: `2026-12-02 07:30:54 UTC`*
 
 | Top | Kênh | Trạng thái | View 60P | View 24H | View 48H | Xu hướng 12H | 7 Ngày | Tổng View | Subs |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| #1 | [**Đường Xưa theo Thầy**](https://www.youtube.com/channel/UCa25HQwhQLumaCep7PVkx5g) | ⚡ Video cũ nổ | `+3,579` | **+68,688** | `+145,231` | `▃▂  ▃▄▆▆▅▆▅█` | +473,731 | 10,609,234 | 9,010 |
-| #2 | [**Wild Catch & Trail**](https://www.youtube.com/channel/UCRzhw0ulkm5XuW5uNQMM2PQ) | 🔥 Nổ view | `+657` | **+12,414** | `+18,400` | `▅▂▇ ▂▃▅▅▃▄▅█` | +18,400 | 149,673 | 147 |
-| #3 | [**Nava - Tinh Hoa Hội Tụ**](https://www.youtube.com/channel/UCUyC_mTQ0rh0tTW9fjJJ64Q) | ⚡ Video cũ nổ | `+177` | **+4,430** | `+8,922` | `▅▅█ ▂▃▃▃▅▅▄▇` | +36,479 | 46,174,582 | 138,000 |
-| #4 | [**AgriTech Motion**](https://www.youtube.com/channel/UCF2UJ6uirIq47rH6S77ftWQ) | 🔥 Nổ view | `+22` | **+934** | `+1,013` | ` █  ▂     ▂ ` | +1,961 | 9,511 | 29 |
-| #5 | [**Alche Line - Modern Food Factory**](https://www.youtube.com/channel/UCFyOKiPtDcV_vIM1aRTpyrg) | ✅ Hoạt động | `+1` | **+677** | `+677` | `█ ▃         ` | +801 | 801 | 1 |
-| #6 | [**Brine & Ember**](https://www.youtube.com/channel/UCXnL2hyzYgWEBdWr8qqeS7Q) | ✅ Hoạt động | `+3` | **+424** | `+801` | `▄ ▄▃  █ ▃▂  ` | +1,718 | 1,718 | 3 |
-| #7 | [**AgriTech Dynamics**](https://www.youtube.com/channel/UCnmUeWX_Gx7RK1lmy5W7J6w) | ✅ Hoạt động | `+4` | **+321** | `+714` | `▄▆█▃ ▅      ` | +1,628 | 1,628 | 1 |
-| #8 | [**Atoll Forge**](https://www.youtube.com/channel/UCHdsug6xzMPn0yXqO4cYfbA) | ✅ Hoạt động | `0` | **+141** | `+477` | `  █    ▃▆ ▂ ` | +543 | 543 | 0 |
-| #9 | [**Alpine Hearth & Homestead**](https://www.youtube.com/channel/UCpmvBrRdyWa8ywJMGo10XYA) | ✅ Hoạt động | `+1` | **+84** | `+169` | `▂█ ▄ ▃ ▂ ▂  ` | +169 | 989 | 6 |
-| #10 | [**CampVenture**](https://www.youtube.com/channel/UCToE_a0UZsTCM5ZyNaoU_nw) | ✅ Hoạt động | `+4` | **+78** | `+152` | `▄▂█  ▅    ▃▂` | - | 3,300 | 14 |
-| #11 | [**Shack Above The Tide**](https://www.youtube.com/channel/UCc8ff11krT4rsZU7u1Yt_7w) | ✅ Hoạt động | `+13` | **+55** | `+55` | `  █   ▃ ▂  ▄` | +55 | 55 | 0 |
-| #12 | [**Stormbound Stilt Hut**](https://www.youtube.com/channel/UCiCD189sAuEUfV6_rwWDDFw) | ✅ Hoạt động | `+13` | **+48** | `+48` | `     █  █  ▆` | +48 | 48 | 0 |
-| #13 | [**SmartHarvest Zen**](https://www.youtube.com/channel/UCtBte-sQx_pRi_ijYuF93Mw) | ✅ Hoạt động | `0` | **+38** | `+107` | ` █          ` | +307 | 307 | 0 |
-| #14 | [**Agri Mega Factory**](https://www.youtube.com/channel/UCi0fEISsgcmx8skOXsdHmCw) | ✅ Hoạt động | `0` | **+33** | `+81` | `█ ▃▃ ▃▃ ▅   ` | +348 | 4,313 | 7 |
-| #15 | [**Terra Forge**](https://www.youtube.com/channel/UCyIH1PnvKYXy33_sCWtRtjQ) | ✅ Hoạt động | `0` | **+27** | `+31` | ` █  ▅▃ █    ` | +31 | 1,427 | 0 |
-| #16 | [**Smart Farm Daily**](https://www.youtube.com/channel/UCk0bYdVq1gHzK0uUWUe6VGA) | ✅ Hoạt động | `0` | **+5** | `+6` | ` █     ▄    ` | +385 | 687 | 2,080 |
-| #17 | [**Radar Discover**](https://www.youtube.com/channel/UC9BJeEeUA3tkrgMFE3Ak3dw) | ✅ Hoạt động | `0` | **+3** | `+7` | `██          ` | +178 | 223 | 668 |
-| #18 | [**Island Catch & Cook**](https://www.youtube.com/channel/UCpATlgPp8ufAVeN2ujL-KOQ) | ✅ Hoạt động | `0` | **+1** | `+2` | `█           ` | +6 | 391 | 3,460 |
+| #1 | [**Đường Xưa theo Thầy**](https://www.youtube.com/channel/UCa25HQwhQLumaCep7PVkx5g) | ⚡ Video cũ nổ | `+3,443` | **+68,090** | `+144,378` | `▂▂ ▂▃▄▇▆▅▆▆█` | +473,731 | 10,609,234 | 9,010 |
+| #2 | [**Wild Catch & Trail**](https://www.youtube.com/channel/UCRzhw0ulkm5XuW5uNQMM2PQ) | 🔥 Nổ view | `+692` | **+12,457** | `+18,407` | `▅▂▆▂▂▄▃▅▃▄▆█` | +18,407 | 149,837 | 147 |
+| #3 | [**Nava - Tinh Hoa Hội Tụ**](https://www.youtube.com/channel/UCUyC_mTQ0rh0tTW9fjJJ64Q) | ⚡ Video cũ nổ | `+181` | **+4,424** | `+8,914` | `▆▃▇ ▅▃▂▄▇▄▅█` | +36,479 | 46,174,582 | 138,000 |
+| #4 | [**AgriTech Motion**](https://www.youtube.com/channel/UCF2UJ6uirIq47rH6S77ftWQ) | 🔥 Nổ view | `+52` | **+962** | `+1,036` | ` █  ▂     ▂ ` | +1,990 | 9,540 | 29 |
+| #5 | [**Alche Line - Modern Food Factory**](https://www.youtube.com/channel/UCFyOKiPtDcV_vIM1aRTpyrg) | ✅ Hoạt động | `+1` | **+678** | `+678` | `█ ▂         ` | +802 | 802 | 1 |
+| #6 | [**Brine & Ember**](https://www.youtube.com/channel/UCXnL2hyzYgWEBdWr8qqeS7Q) | 🔥 Nổ view | `+71` | **+492** | `+860` | `  ▃▂ ▄  ▃▂ █` | +1,786 | 1,786 | 3 |
+| #7 | [**AgriTech Dynamics**](https://www.youtube.com/channel/UCnmUeWX_Gx7RK1lmy5W7J6w) | ✅ Hoạt động | `+9` | **+321** | `+719` | ` ▇ █▅▃ ▂    ` | +1,633 | 1,633 | 1 |
+| #8 | [**Atoll Forge**](https://www.youtube.com/channel/UCHdsug6xzMPn0yXqO4cYfbA) | ✅ Hoạt động | `+25` | **+166** | `+502` | ` ▆   ▂  ▅ ▂█` | +568 | 568 | 0 |
+| #9 | [**Alpine Hearth & Homestead**](https://www.youtube.com/channel/UCpmvBrRdyWa8ywJMGo10XYA) | ✅ Hoạt động | `+1` | **+84** | `+170` | `█▄ ▃▃▄▃  ▃  ` | +170 | 989 | 6 |
+| #10 | [**CampVenture**](https://www.youtube.com/channel/UCToE_a0UZsTCM5ZyNaoU_nw) | ✅ Hoạt động | `0` | **+78** | `+152` | `█▂ ▃▂▄▃ ▂▂▄ ` | - | 3,300 | 14 |
+| #11 | [**Shack Above The Tide**](https://www.youtube.com/channel/UCc8ff11krT4rsZU7u1Yt_7w) | ✅ Hoạt động | `+8` | **+47** | `+47` | `  █ ▆ ▃ ▂ ▂ ` | +47 | 47 | 0 |
+| #12 | [**Stormbound Stilt Hut**](https://www.youtube.com/channel/UCiCD189sAuEUfV6_rwWDDFw) | ✅ Hoạt động | `+13` | **+46** | `+46` | `    ▆   █  ▅` | +46 | 46 | 0 |
+| #13 | [**Agri Mega Factory**](https://www.youtube.com/channel/UCi0fEISsgcmx8skOXsdHmCw) | ✅ Hoạt động | `0` | **+33** | `+85` | `▆▃ ▅▃▂ █ ▃  ` | +348 | 4,313 | 7 |
+| #14 | [**SmartHarvest Zen**](https://www.youtube.com/channel/UCtBte-sQx_pRi_ijYuF93Mw) | ✅ Hoạt động | `0` | **+30** | `+107` | `  █         ` | +307 | 307 | 0 |
+| #15 | [**Terra Forge**](https://www.youtube.com/channel/UCyIH1PnvKYXy33_sCWtRtjQ) | ✅ Hoạt động | `+2` | **+29** | `+33` | `▆ ▄ ▆▄▄█   ▄` | +33 | 1,429 | 0 |
+| #16 | [**Smart Farm Daily**](https://www.youtube.com/channel/UCk0bYdVq1gHzK0uUWUe6VGA) | ✅ Hoạt động | `0` | **+5** | `+6` | ` █    ▄     ` | +385 | 687 | 2,080 |
+| #17 | [**Radar Discover**](https://www.youtube.com/channel/UC9BJeEeUA3tkrgMFE3Ak3dw) | ✅ Hoạt động | `0` | **+3** | `+6` | `█           ` | +178 | 223 | 668 |
+| #18 | [**Island Catch & Cook**](https://www.youtube.com/channel/UCpATlgPp8ufAVeN2ujL-KOQ) | ✅ Hoạt động | `0` | **+1** | `+2` | `            ` | +6 | 391 | 3,460 |
 | #19 | [**Tide & Ember Wild**](https://www.youtube.com/channel/UCADLfkceY2OhdUffWdzwPEQ) | ✅ Hoạt động | `0` | 0 | `+1` | `            ` | +1 | 1 | 0 |
-| #20 | [**Modern Harvest Tech**](https://www.youtube.com/channel/UCLva4CURvrEPsDOhzbA6XvQ) | ✅ Hoạt động | `0` | 0 | `+1` | `            ` | +6 | 33 | 4,080 |
+| #20 | [**Modern Harvest Tech**](https://www.youtube.com/channel/UCLva4CURvrEPsDOhzbA6XvQ) | ✅ Hoạt động | `0` | 0 | `0` | `            ` | +6 | 33 | 4,080 |
 | #21 | [**Linen & Lavender**](https://www.youtube.com/channel/UCPnX7ZmGfV__AnhIGEdX7QQ) | ✅ Hoạt động | `0` | 0 | `+1` | `            ` | +5 | 29 | 5,870 |
 | #22 | [**Terra Yield Farms**](https://www.youtube.com/channel/UC9pq56YPKNM9A1rrYNLODdw) | ✅ Hoạt động | `0` | 0 | `0` | `            ` | +2 | 2 | 0 |
 | #23 | [**Rattan & Moray Wild**](https://www.youtube.com/channel/UCPxt7-YGnMAPe3oQc43McAA) | ✅ Hoạt động | `0` | 0 | `0` | `            ` | +0 | 0 | 0 |
