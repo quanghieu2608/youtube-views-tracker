@@ -1,18 +1,18 @@
 # 📊 YouTube Public Views Radar (Multi-Channel Tracker)
-*Cập nhật tự động: `2026-12-21 06:15:25 UTC`*
+*Cập nhật tự động: `2026-12-21 06:30:42 UTC`*
 
 | Top | Kênh | Trạng thái | View 60P | View 24H | View 48H | Xu hướng 12H | 7 Ngày | Tổng View | Subs |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| #1 | [**Đường Xưa theo Thầy**](https://www.youtube.com/channel/UCa25HQwhQLumaCep7PVkx5g) | ⚡ Video cũ nổ | `+3,607` | **+79,137** | `+155,715` | `▆▄▂  ▃▄▆▆▆█▇` | +425,141 | 11,795,045 | 9,310 |
-| #2 | [**Brine & Ember**](https://www.youtube.com/channel/UCXnL2hyzYgWEBdWr8qqeS7Q) | ⚡ Video cũ nổ | `+7` | **+1,943** | `+3,581` | `█▆▅   ▂     ` | +11,951 | 27,320 | 33 |
-| #3 | [**Wild Catch & Trail**](https://www.youtube.com/channel/UCRzhw0ulkm5XuW5uNQMM2PQ) | ⚡ Video cũ nổ | `+22` | **+479** | `+1,044` | ` █▃  ▂    ▂ ` | +18,608 | 334,014 | 294 |
-| #4 | [**AgriTech Dynamics**](https://www.youtube.com/channel/UCnmUeWX_Gx7RK1lmy5W7J6w) | ⚡ Video cũ nổ | `+8` | **+298** | `+481` | `▃▂ █ ▂      ` | +1,748 | 6,085 | 4 |
-| #5 | [**AgriTech Motion**](https://www.youtube.com/channel/UCF2UJ6uirIq47rH6S77ftWQ) | ⚡ Video cũ nổ | `+3` | **+207** | `+444` | `█▆▆▃  ▃   ▃ ` | +2,946 | 17,068 | 31 |
-| #6 | [**CampVenture**](https://www.youtube.com/channel/UCToE_a0UZsTCM5ZyNaoU_nw) | ✅ Hoạt động | `+3` | **+75** | `+89` | `▃  ▃█▅ ▃ ▂▃ ` | +501 | 4,905 | 21 |
-| #7 | [**Alpine Hearth & Homestead**](https://www.youtube.com/channel/UCpmvBrRdyWa8ywJMGo10XYA) | ✅ Hoạt động | `+4` | **+70** | `+150` | `▄ █▅▇▄▂▂  ▅▂` | +705 | 3,701 | 15 |
+| #1 | [**Đường Xưa theo Thầy**](https://www.youtube.com/channel/UCa25HQwhQLumaCep7PVkx5g) | ⚡ Video cũ nổ | `+3,748` | **+79,317** | `+155,029` | `▆▅▂ ▂▄▄▆▆▇█▇` | +425,141 | 11,795,045 | 9,310 |
+| #2 | [**Brine & Ember**](https://www.youtube.com/channel/UCXnL2hyzYgWEBdWr8qqeS7Q) | ⚡ Video cũ nổ | `+14` | **+1,952** | `+3,505` | `▅█▂▄ ▂      ` | +11,958 | 27,327 | 33 |
+| #3 | [**Wild Catch & Trail**](https://www.youtube.com/channel/UCRzhw0ulkm5XuW5uNQMM2PQ) | ⚡ Video cũ nổ | `+43` | **+497** | `+1,057` | ` █▂  ▂     ▂` | +18,627 | 334,033 | 294 |
+| #4 | [**AgriTech Dynamics**](https://www.youtube.com/channel/UCnmUeWX_Gx7RK1lmy5W7J6w) | ⚡ Video cũ nổ | `+20` | **+306** | `+489` | `▄  █ ▂      ` | +1,756 | 6,093 | 4 |
+| #5 | [**AgriTech Motion**](https://www.youtube.com/channel/UCF2UJ6uirIq47rH6S77ftWQ) | ⚡ Video cũ nổ | `+3` | **+207** | `+443` | `▇▇█▂  ▃  ▂  ` | +2,944 | 17,066 | 31 |
+| #6 | [**CampVenture**](https://www.youtube.com/channel/UCToE_a0UZsTCM5ZyNaoU_nw) | ✅ Hoạt động | `+4` | **+75** | `+88` | `▂▂▃█ ▅   ▃▂ ` | +498 | 4,902 | 21 |
+| #7 | [**Alpine Hearth & Homestead**](https://www.youtube.com/channel/UCpmvBrRdyWa8ywJMGo10XYA) | ✅ Hoạt động | `+5` | **+71** | `+150` | `▃  █ ▃▂  ▃▃ ` | +703 | 3,699 | 15 |
 | #8 | [**Radar Discover**](https://www.youtube.com/channel/UC9BJeEeUA3tkrgMFE3Ak3dw) | ✅ Hoạt động | `0` | **+5** | `+11` | `  █         ` | +253 | 14,761 | 671 |
-| #9 | [**Alche Line - Modern Food Factory**](https://www.youtube.com/channel/UCFyOKiPtDcV_vIM1aRTpyrg) | ✅ Hoạt động | `0` | **+4** | `+8` | ` █    █     ` | +349 | 2,299 | 3 |
-| #10 | [**Island Catch & Cook**](https://www.youtube.com/channel/UCpATlgPp8ufAVeN2ujL-KOQ) | ✅ Hoạt động | `0` | **+3** | `+3` | `   █        ` | +15 | 521 | 3,460 |
+| #9 | [**Alche Line - Modern Food Factory**](https://www.youtube.com/channel/UCFyOKiPtDcV_vIM1aRTpyrg) | ✅ Hoạt động | `0` | **+4** | `+8` | ` █    █  █  ` | +349 | 2,299 | 3 |
+| #10 | [**Island Catch & Cook**](https://www.youtube.com/channel/UCpATlgPp8ufAVeN2ujL-KOQ) | ✅ Hoạt động | `0` | **+3** | `+3` | `  █         ` | +15 | 521 | 3,460 |
 | #11 | [**SmartHarvest Zen**](https://www.youtube.com/channel/UCtBte-sQx_pRi_ijYuF93Mw) | ✅ Hoạt động | `0` | **+3** | `+3` | `    █       ` | +41 | 448 | 1 |
 | #12 | [**Stormbound Stilt Hut**](https://www.youtube.com/channel/UCiCD189sAuEUfV6_rwWDDFw) | ✅ Hoạt động | `+1` | **+2** | `+16` | `      █     ` | +116 | 1,361 | 0 |
 | #13 | [**Terra Forge**](https://www.youtube.com/channel/UCyIH1PnvKYXy33_sCWtRtjQ) | ✅ Hoạt động | `0` | **+1** | `+3` | `            ` | +24 | 1,645 | 0 |
